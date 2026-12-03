@@ -57,7 +57,7 @@
                             </svg>
                         </dt>
                         <dd>
-                            <a class="hover:text-neutral-900" href="https://wa.me/4917682201935">WhatsApp (Wir antworten sehr schnell)</a>
+                            <a data-track="whatsapp" class="hover:text-neutral-900" href="https://wa.me/4917682201935">WhatsApp (Wir antworten sehr schnell)</a>
                         </dd>
                     </div>
                    
