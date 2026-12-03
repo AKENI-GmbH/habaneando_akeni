@@ -1,66 +1,78 @@
 <section>
 
-<style>
-@media (min-width: 1024px) {
-    .hero-grid { grid-template-columns: 1fr 2fr; }
-    .kacheln-grid { grid-template-columns: repeat(3, 1fr) !important; }
-}
-</style>
-    <div class="relative">
-        <div style="background: radial-gradient(circle, #b50314, #270001); opacity: 1;" class="absolute inset-0 -z-10 h-full w-full object-cover">
-        </div>
+    {{--
+        HERO
+        Foto nachpflegen: public/images/hero.webp ablegen (optional zusätzlich hero-640/-1280/-1920.webp).
+        Es wird automatisch angezeigt (siehe App\Livewire\Frontend\HomeFrontPage::findHeroImage).
+        Ohne Foto: dunkelroter Verlauf + Übergangsbild header.png.
+    --}}
+    <div class="relative isolate overflow-hidden" style="background: radial-gradient(circle at 50% 30%, #b50314, #270001);">
 
-        <div class="hero-grid mx-auto grid min-h-[70vh] max-w-screen-2xl grid-cols-1 items-center gap-8 px-6 pb-24 pt-32 lg:px-8">
-            <div class="flex justify-center lg:justify-start">
-                <img src="{{ asset('images/header.png') }}" alt="" class="max-h-[55vh] w-full max-w-sm object-contain lg:max-w-2xl">
+        @if ($heroImage)
+            {{-- Foto randlos oben; läuft nach unten in den dunkelroten Verlauf über --}}
+            <div class="absolute inset-x-0 top-0 -z-10 h-[65vh] lg:h-full">
+                <img src="{{ $heroImage['src'] }}" srcset="{{ $heroImage['srcset'] }}" sizes="100vw"
+                    width="{{ $heroImage['width'] }}" height="{{ $heroImage['height'] }}"
+                    alt="Tanzpaar beim Salsatanzen in der Tanzschule Habaneando in Speyer"
+                    fetchpriority="high" decoding="async"
+                    class="h-full w-full object-cover object-top">
+                <div class="absolute inset-0"
+                    style="background: linear-gradient(to bottom, rgba(39,0,1,0.35) 0%, rgba(39,0,1,0) 25%, rgba(120,2,12,0.55) 60%, #4a0006 100%);">
+                </div>
             </div>
-            <div class="text-center">
-                <div class="mx-auto max-w-5xl">
-                    <h1 class="text-3xl font-semibold leading-tight text-white sm:text-4xl lg:text-5xl">
-                        Salsa & Bachata in Speyer
-                        <span class="mt-8 block text-2xl font-normal leading-snug sm:text-3xl lg:text-4xl">Ob als Paar oder alleine –</span>
-                        <span class="block text-2xl font-normal leading-snug sm:text-3xl lg:text-4xl">für Anfänger, ganz ohne Vorkenntnisse.</span>
-                    </h1>
+        @endif
+
+        <div class="mx-auto flex max-w-screen-xl flex-col items-center px-5 pb-24 text-center sm:px-6 lg:px-8
+            {{ $heroImage ? 'pt-[52vh] lg:min-h-[85vh] lg:justify-end lg:pt-48' : 'pt-28 lg:pt-28' }}">
+
+            @unless ($heroImage)
+                {{-- Übergangsbild, bis das neue Hero-Foto da ist --}}
+                <img src="{{ asset('images/header.png') }}" width="1170" height="944"
+                    alt="Tanzpaar beim Salsatanzen – Tanzschule Habaneando Speyer"
+                    fetchpriority="high"
+                    class="mb-10 h-auto max-h-[38vh] w-auto max-w-full object-contain lg:max-h-[28vh]">
+            @endunless
+
+            <h1 class="text-[1.75rem] font-bold leading-tight text-white drop-shadow min-[400px]:text-3xl sm:text-5xl lg:text-6xl">
+                Salsa &amp; Bachata lernen<br class="sm:hidden"> in Speyer
+            </h1>
+            <p class="mt-4 max-w-2xl text-xl leading-snug tracking-wide text-white/95 drop-shadow sm:text-2xl">
+                Für Anfänger ohne Vorkenntnisse. Alleine oder zu zweit.
+            </p>
+
+            {{-- Karten nach Katys Entwurf: zentriert, Titel mit Trennlinie, dunkelrote Akzente --}}
+            <div class="mt-8 grid w-full max-w-md grid-cols-1 gap-4 lg:mt-12 lg:max-w-6xl lg:grid-cols-3 lg:gap-6">
+
+                <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
+                    <h2 class="text-2xl font-bold">Deine Probestunde</h2>
+                    <div class="my-3 border-t border-neutral-200"></div>
+                    <p class="mb-4 text-lg text-neutral-800">Tanzen ausprobieren. Ganz ohne Vorkenntnisse.</p>
+                    <a href="/tanzen/probestunde"
+                        class="mt-auto flex min-h-12 w-full items-center justify-center rounded-lg bg-red-800 px-6 py-3 text-xl font-semibold text-white shadow-sm transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800 ">
+                        Probestunde buchen →
+                    </a>
                 </div>
 
-                <div class="kacheln-grid" style="display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 3.5rem;">
-                    <div class="rounded-md bg-white p-4 text-neutral-900 shadow-sm">
-                        <h2 class="text-base font-semibold">Anfänger-Tanzkurse</h2>
-                        <div class="my-3 border-t border-neutral-200"></div>
-                        <p class="text-sm text-neutral-700">Wähle deinen Rhythmus</p>
-                        <div class="my-3 border-t border-neutral-200"></div>
-                        <p class="text-sm font-medium">
-                            <a class="hover:text-red-700" href="/tanzen/salsa">Salsa</a>
-                            <span class="text-neutral-400"> | </span>
-                            <a class="hover:text-red-700" href="/tanzen/bachata">Bachata</a>
-                            <span class="text-neutral-400"> | </span>
-                            <a class="hover:text-red-700" href="/tanzen/solo-tanz">Solo-Tanz</a>
-                        </p>
-                        <div class="my-3 border-t border-neutral-200"></div>
-                        <a class="inline-block rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600" href="/tanzen/probestunde">Probestunde buchen →</a>
-                    </div>
+                <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
+                    <h2 class="text-2xl font-bold">Anfänger-Tanzkurse</h2>
+                    <div class="my-3 border-t border-neutral-200"></div>
+                    <p class="text-lg text-neutral-800">Salsa Cubana · Bachata · Lady Style</p>
+                    <a href="/mitgliedschaft"
+                        class="mx-auto mt-4 inline-flex min-h-12 items-center rounded-lg bg-white px-6 py-2 text-xl font-semibold text-red-800 shadow-sm ring-1 ring-inset ring-red-800 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800 lg:mt-auto">
+                        Anmeldung →
+                    </a>
+                </div>
 
-                    <div class="rounded-md bg-white p-4 text-neutral-900 shadow-sm">
-                        <h2 class="text-base font-semibold">Events</h2>
-                        <div class="my-3 border-t border-neutral-200"></div>
-                        <p class="text-sm font-medium">
-                            <a class="hover:text-red-700" href="/workshop">Workshops</a>
-                            <span class="text-neutral-400"> | </span>
-                            <a class="hover:text-red-700" href="/events">Partys</a>
-                        </p>
-                        <div class="my-3 border-t border-neutral-200"></div>
-                        <a class="text-sm font-medium hover:text-red-700" href="{{ route('frontend.coupon') }}">Gutscheine</a>
-                    </div>
-
-                    <div class="rounded-md bg-white p-4 text-neutral-900 shadow-sm">
-                        <h2 class="text-base font-semibold">
-                            <a class="hover:text-red-700" href="https://salsatanzreise.de/">Tanzreisen</a>
-                        </h2>
-                        <div class="my-3 border-t border-neutral-200"></div>
-                        <p class="text-sm text-neutral-700">Tanzen lernen im Urlaub!</p>
-                        <div class="my-3 border-t border-neutral-200"></div>
-                        <a class="text-sm font-medium hover:text-red-700" href="https://salsatanzreise.de/">Jetzt entdecken →</a>
-                    </div>
+                <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
+                    <h2 class="text-2xl font-bold">Events</h2>
+                    <div class="my-3 border-t border-neutral-200"></div>
+                    <p class="flex flex-wrap items-center justify-center text-xl font-medium text-red-800 lg:my-auto">
+                        <a class="inline-flex min-h-12 items-center hover:text-red-600" href="/workshop">Workshops</a>
+                        <span class="px-2" aria-hidden="true">·</span>
+                        <a class="inline-flex min-h-12 items-center hover:text-red-600" href="/events">Partys</a>
+                        <span class="px-2" aria-hidden="true">·</span>
+                        <a class="inline-flex min-h-12 items-center hover:text-red-600" href="https://salsatanzreise.de/">Tanzreisen</a>
+                    </p>
                 </div>
             </div>
         </div>
@@ -73,7 +85,6 @@
             </a>
         </div>
     </div>
-
 
 
     <div id="next-section" class="bg-zinc-100 px-6 py-24 sm:py-32 lg:px-8">
