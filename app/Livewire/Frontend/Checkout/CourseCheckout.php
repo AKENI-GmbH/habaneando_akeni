@@ -18,9 +18,15 @@ class CourseCheckout extends Component
     public $session_id;
 
     /**
-     * Daten für die Google-Ads-Conversion (nur bei Schnupperstunde), sonst null.
+     * Daten für die alte, direkt eingebaute Google-Ads-Conversion (nur bei Schnupperstunde), sonst null.
      */
     public ?array $adsConversion = null;
+
+    /**
+     * dataLayer-Event für GTM (probestunde_anmeldung bzw. kurs_anmeldung), sonst null.
+     * Wird nur beim ersten Aufruf nach der Buchung gesetzt, nicht beim Neuladen.
+     */
+    public ?array $trackingEvent = null;
 
     public function mount($session_id)
     {
@@ -35,13 +41,11 @@ class CourseCheckout extends Component
         $checkout_session = StripeCheckoutSession::retrieve($this->session_id);
         $customer = auth()->guard('customer')->user();
 
-        $this->prepareAdsConversion($checkout_session);
-
-
         $existingSubscription = CourseSubscription::where([
             'transaction_id' => $this->session_id,
         ])->first();
 
+        // Seite wurde neu geladen: Buchung existiert schon, also kein erneutes Tracking.
         if ($existingSubscription) {
             return;
         }
@@ -58,21 +62,39 @@ class CourseCheckout extends Component
             'transaction_id' => $this->session_id,
         ]);
 
+        $this->prepareTracking($checkout_session);
+
         Mail::to($checkout_session->customer_email)->send(new PurchaseConfirmationEmail($subscription));
     }
 
-    private function prepareAdsConversion($checkout_session): void
+    /**
+     * Bereitet das Conversion-Tracking vor. Keine personenbezogenen Daten:
+     * transaction_id ist die Stripe-Checkout-Session-ID.
+     */
+    private function prepareTracking($checkout_session): void
     {
         $course = Course::with('subcategory.category')->find($checkout_session->metadata->course_id ?? null);
 
-        if ($course?->subcategory?->category?->slug !== 'probestunde') {
+        if (!$course) {
             return;
         }
 
-        $this->adsConversion = [
-            'value' => $checkout_session->amount_total / 100,
+        $value = $checkout_session->amount_total / 100;
+        $isProbestunde = $course->subcategory?->category?->slug === 'probestunde';
+
+        $this->trackingEvent = [
+            'event' => $isProbestunde ? 'probestunde_anmeldung' : 'kurs_anmeldung',
             'transaction_id' => $this->session_id,
+            'value' => $value,
+            'currency' => 'EUR',
         ];
+
+        if ($isProbestunde) {
+            $this->adsConversion = [
+                'value' => $value,
+                'transaction_id' => $this->session_id,
+            ];
+        }
     }
 
     public function render()
