@@ -23,14 +23,14 @@
         @endif
 
         <div class="mx-auto flex max-w-screen-xl flex-col items-center px-5 pb-24 text-center sm:px-6 lg:px-8
-            {{ $heroImage ? 'pt-[52vh] lg:min-h-[85vh] lg:justify-end lg:pt-48' : 'pt-28 lg:pt-28' }}">
+            {{ $heroImage ? 'pt-[52vh] lg:min-h-[85vh] lg:justify-end lg:pt-48' : 'pt-24 lg:pt-28' }}">
 
             @unless ($heroImage)
                 {{-- Übergangsbild, bis das neue Hero-Foto da ist --}}
                 <img src="{{ asset('images/header.png') }}" width="1170" height="944"
                     alt="Tanzpaar beim Salsatanzen – Tanzschule Habaneando Speyer"
                     fetchpriority="high"
-                    class="mb-10 h-auto max-h-[38vh] w-auto max-w-full object-contain lg:max-h-[28vh]">
+                    class="mb-6 h-auto max-h-[25vh] w-auto max-w-full object-contain lg:max-h-[28vh]">
             @endunless
 
             <h1 class="text-[1.75rem] font-bold leading-tight text-white drop-shadow min-[400px]:text-3xl sm:text-5xl lg:text-6xl">
