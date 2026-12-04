@@ -56,7 +56,12 @@
                 <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
                     <h2 class="text-2xl font-bold">Anfänger-Tanzkurse</h2>
                     <div class="my-3 border-t border-neutral-200"></div>
-                    <p class="text-lg text-neutral-800">Salsa Cubana · Bachata · Lady Style</p>
+                    {{-- Jeder Stil bricht nur als Ganzes um, nie mitten im Namen --}}
+                    <p class="mb-4 text-lg text-neutral-800">
+                        @foreach (['Salsa Cubana', 'Bachata', 'Lady Style', 'Rueda de Casino', 'Solo Tanz'] as $stil)
+                            <span class="whitespace-nowrap">{{ $stil }}@unless ($loop->last) ·@endunless</span>
+                        @endforeach
+                    </p>
                     <a href="/mitgliedschaft"
                         class="mx-auto mt-4 inline-flex min-h-12 items-center rounded-lg bg-white px-6 py-2 text-xl font-semibold text-red-800 shadow-sm ring-1 ring-inset ring-red-800 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800 lg:mt-auto">
                         Anmeldung →
@@ -66,12 +71,13 @@
                 <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
                     <h2 class="text-2xl font-bold">Events</h2>
                     <div class="my-3 border-t border-neutral-200"></div>
-                    <p class="flex flex-wrap items-center justify-center text-xl font-medium text-red-800 lg:my-auto">
-                        <a class="inline-flex min-h-12 items-center hover:text-red-600" href="/workshop">Workshops</a>
-                        <span class="px-2" aria-hidden="true">·</span>
-                        <a class="inline-flex min-h-12 items-center hover:text-red-600" href="/events">Partys</a>
-                        <span class="px-2" aria-hidden="true">·</span>
-                        <a class="inline-flex min-h-12 items-center hover:text-red-600" href="https://salsatanzreise.de/">Tanzreisen</a>
+                    {{-- Handy/Tablet: nebeneinander mit Punkten. Desktop (ab lg = 1024 px): untereinander --}}
+                    <p class="flex flex-wrap items-center justify-center text-xl font-medium text-red-800 lg:my-auto lg:flex-col">
+                        <a class="inline-flex min-h-12 items-center hover:text-red-600 lg:min-h-10" href="/workshop">Workshops</a>
+                        <span class="px-2 lg:hidden" aria-hidden="true">·</span>
+                        <a class="inline-flex min-h-12 items-center hover:text-red-600 lg:min-h-10" href="/events">Partys</a>
+                        <span class="px-2 lg:hidden" aria-hidden="true">·</span>
+                        <a class="inline-flex min-h-12 items-center hover:text-red-600 lg:min-h-10" href="https://salsatanzreise.de/">Tanzreisen</a>
                     </p>
                 </div>
             </div>
