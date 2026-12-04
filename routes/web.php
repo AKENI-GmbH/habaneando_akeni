@@ -66,6 +66,11 @@ Route::get('/kurse/{course}', CoursesShow::class)->name('frontend.course.show');
 Route::get('/tanzen/{courseCategory}', CategoryShow::class)->name('frontend.course.category');
 Route::get('/mitgliedschaft', MembershipCreate::class)->name('frontend.memebrship.create');
 
+// DEMO Abomodell: neuer Anmelde-Flow, nur mit ABO_FLOW_ENABLED=true erreichbar (config/abo.php)
+if (config('abo.enabled')) {
+    Route::get('/anmeldung-neu', \App\Livewire\Frontend\Abo\AboAnmeldung::class)->name('frontend.abo.anmeldung');
+}
+
 Route::get('/workshop', WorkshopList::class)->name('frontend.workshops.list');
 Route::get('/crashkurse', CrashCourseList::class)->name('frontend.crashcourse.list');
 
