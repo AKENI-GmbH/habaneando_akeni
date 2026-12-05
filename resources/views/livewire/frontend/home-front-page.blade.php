@@ -37,16 +37,16 @@
                 Salsa &amp; Bachata lernen<br class="sm:hidden"> in Speyer
             </h1>
             <p class="mt-4 max-w-2xl text-xl leading-snug tracking-wide text-white/95 drop-shadow sm:text-2xl">
-                Für Anfänger ohne Vorkenntnisse. Alleine oder zu zweit.
+                Karibisches Lebensgefühl – mitten in der Woche!
             </p>
 
             {{-- Karten nach Katys Entwurf: zentriert, Titel mit Trennlinie, dunkelrote Akzente --}}
             <div class="mt-8 grid w-full max-w-md grid-cols-1 gap-4 lg:mt-12 lg:max-w-6xl lg:grid-cols-3 lg:gap-6">
 
                 <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
-                    <h2 class="text-2xl font-bold">Deine Probestunde</h2>
+                    <h2 class="text-2xl font-bold">Jetzt mit Tanzen starten!</h2>
                     <div class="my-3 border-t border-neutral-200"></div>
-                    <p class="mb-4 text-lg text-neutral-800">Tanzen ausprobieren. Ganz ohne Vorkenntnisse.</p>
+                    <p class="mb-4 text-lg text-neutral-800">Als Paar oder alleine – ganz ohne Vorkenntnisse.</p>
                     <a href="/tanzen/probestunde"
                         class="mt-auto flex min-h-12 w-full items-center justify-center rounded-lg bg-red-800 px-6 py-3 text-xl font-semibold text-white shadow-sm transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800 ">
                         Probestunde buchen →
@@ -54,18 +54,28 @@
                 </div>
 
                 <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
-                    <h2 class="text-2xl font-bold">Anfänger-Tanzkurse</h2>
+                    <h2 class="text-2xl font-bold">Anfänger-Kurse</h2>
                     <div class="my-3 border-t border-neutral-200"></div>
-                    {{-- Jeder Stil bricht nur als Ganzes um, nie mitten im Namen --}}
-                    <p class="mb-4 text-lg text-neutral-800">
-                        @foreach (['Salsa Cubana', 'Bachata', 'Lady Style', 'Rueda de Casino', 'Solo Tanz'] as $stil)
-                            <span class="whitespace-nowrap">{{ $stil }}@unless ($loop->last) ·@endunless</span>
+                    {{-- Jeder Stil verlinkt auf seine Kursseite und bricht nur als Ganzes um.
+                         Flamenco hat (noch) keine eigene Seite und führt auf Solo Tanz (Wunsch Jenny, 05.12.2026). --}}
+                    <p class="text-lg text-neutral-800 lg:my-auto">
+                        @foreach ([
+                            'Salsa Cubana' => '/tanzen/salsa',
+                            'Bachata' => '/tanzen/bachata',
+                            'Lady Styling' => '/tanzen/lady-style',
+                            'Rueda de Casino' => '/tanzen/rueda-de-casino',
+                            'Flamenco' => '/tanzen/solo-tanz',
+                        ] as $stil => $link)
+                            <span class="whitespace-nowrap"><a href="{{ $link }}" class="text-red-800 hover:text-red-600">{{ $stil }}</a>@unless ($loop->last) ·@endunless</span>
                         @endforeach
                     </p>
+                    {{-- Button „Anmeldung“ vorübergehend ausgeblendet (Wunsch Katy, 05.12.2026).
+                         Wieder einblenden: Blade-Kommentar um den Link entfernen – erst nach Freigabe durch Jenny.
                     <a href="/mitgliedschaft"
                         class="mx-auto mt-4 inline-flex min-h-12 items-center rounded-lg bg-white px-6 py-2 text-xl font-semibold text-red-800 shadow-sm ring-1 ring-inset ring-red-800 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800 lg:mt-auto">
                         Anmeldung →
                     </a>
+                    --}}
                 </div>
 
                 <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
