@@ -106,16 +106,12 @@
     <div id="next-section" class="bg-zinc-100 px-6 py-24 sm:py-32 lg:px-8">
         <div class="mx-auto max-w-2xl text-center">
             <p class="text-2xl font-regular leading-7 uppercase">Erlebe Kuba Hautnah</p>
-            <h2 class="mt-4 text-3xl font-normal uppercase tracking-tight sm:text-4xl sm:leading-tight">Salsa und
-                Bachata Kurse in Speyer</h2>
-            <p class="mt-4 text-lg leading-8 text-neutral-600">Ob als Paar oder alleine: Unsere authentischen
-                Tanzlehrer begleiten dich mit viel Geduld und Leidenschaft – Schritt für Schritt, auch ohne
-                Vorkenntnisse.<br>Nach einer Stunde voller Musik und Bewegung gehst du mit neuer Energie und einem
-                Lächeln nach Hause.</p>
-            <p class="mt-4 text-lg leading-8 text-neutral-600">Unser Motto: Mit Spaß tanzen lernen und in jeder
-                Stunde Fortschritte machen.</p>
-            <p class="mt-4 text-lg leading-8 text-neutral-600">Probiere eine Stunde aus und überzeuge dich selbst – wir
-                freuen uns auf dich!</p>
+            <h2 class="mt-4 text-3xl font-normal uppercase tracking-tight sm:text-4xl sm:leading-tight">Salsa &amp;
+                Bachata Tanzkurse in Speyer</h2>
+            <p class="mt-4 text-lg leading-8 text-neutral-600">Ob als Paar oder alleine – mit Geduld und
+                Leidenschaft begleiten wir dich Schritt für Schritt, auch ohne Vorkenntnisse.</p>
+            <p class="mt-4 text-lg leading-8 text-neutral-600">Entdecke mehr Selbstvertrauen, ein neues Körpergefühl
+                und pure Lebensfreude.</p>
 
             <div class="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-x-6">
                 <a href="/tanzen/probestunde"
