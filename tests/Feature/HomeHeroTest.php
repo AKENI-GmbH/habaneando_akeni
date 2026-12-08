@@ -31,10 +31,16 @@ class HomeHeroTest extends TestCase
 
         $this->assertNull(HomeFrontPage::findHeroImage());
         $this->assertMatchesRegularExpression('/Salsa &amp; Bachata lernen(<br[^>]*>)?\s*in Speyer/', $html);
-        $this->assertStringContainsString('Für Anfänger ohne Vorkenntnisse. Alleine oder zu zweit.', $html);
+        $this->assertStringContainsString('Karibisches Lebensgefühl – mitten in der Woche!', $html);
+        $this->assertStringContainsString('Jetzt mit Tanzen starten!', $html);
+        $this->assertStringContainsString('Als Paar oder alleine – ganz ohne Vorkenntnisse.', $html);
         $this->assertMatchesRegularExpression('/href="\/tanzen\/probestunde"[^>]*>\s*Probestunde buchen →\s*</', $html);
-        $this->assertMatchesRegularExpression('/href="\/mitgliedschaft"[^>]*>\s*Anmeldung →/', $html);
-        $this->assertStringContainsString('Deine Probestunde', $html);
+        $this->assertStringContainsString('Anfänger-Kurse', $html);
+        foreach (['salsa' => 'Salsa Cubana', 'bachata' => 'Bachata', 'lady-style' => 'Lady Styling', 'rueda-de-casino' => 'Rueda de Casino', 'solo-tanz' => 'Flamenco'] as $slug => $stil) {
+            $this->assertMatchesRegularExpression('/href="\/tanzen\/' . $slug . '"[^>]*>' . $stil . '<\/a>/', $html);
+        }
+        // Button „Anmeldung“ ist vorübergehend ausgeblendet (Wunsch Katy, 05.12.2026)
+        $this->assertDoesNotMatchRegularExpression('/href="\/mitgliedschaft"[^>]*>\s*Anmeldung →/', $html);
         $this->assertStringContainsString('href="/workshop"', $html);
         $this->assertStringContainsString('href="/events"', $html);
         $this->assertStringContainsString('href="https://salsatanzreise.de/"', $html);
