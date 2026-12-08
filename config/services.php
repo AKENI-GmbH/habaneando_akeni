@@ -35,4 +35,18 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+    | Tracking (Google Tag Manager / Google Ads)
+    | gtm_id:      GTM-Container; leer setzen (GTM_ID=) schaltet GTM ab.
+    | legacy_gtag: Altes, direkt eingebautes gtag (AW-18587260157) inkl. der
+    |              bestehenden Probestunden-Conversion. Erst auf false setzen,
+    |              wenn das Google-Ads-Tag in GTM eingerichtet und getestet ist,
+    |              sonst wird doppelt gezählt bzw. gar nicht gemessen.
+    */
+    'tracking' => [
+        'gtm_id' => env('GTM_ID', 'GTM-TBVND5MR'),
+        'legacy_gtag' => (bool) env('TRACKING_LEGACY_GTAG', true),
+        'google_ads_id' => 'AW-18587260157',
+    ],
+
 ];

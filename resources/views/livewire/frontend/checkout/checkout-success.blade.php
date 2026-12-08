@@ -21,4 +21,20 @@
 
     </div>
 
+    @if (!empty($trackingEvent))
+        @include('partials.tracking.datalayer-event', ['payload' => $trackingEvent])
+    @endif
+
+    {{-- ALT: direkte gtag-Conversion; entfällt mit TRACKING_LEGACY_GTAG=false --}}
+    @if (!empty($adsConversion) && config('services.tracking.legacy_gtag'))
+        <!-- Google Ads: Conversion Schnupperstunde (lädt erst nach Einwilligung in Marketing-Cookies) -->
+        <script type="text/plain" data-cookieconsent="marketing">
+            gtag('event', 'conversion', {
+                'send_to': 'AW-18587260157/e9iyCMHqqb0dEP2pjJ9F',
+                'value': {{ (float) $adsConversion['value'] }},
+                'currency': 'EUR',
+                'transaction_id': @json($adsConversion['transaction_id'])
+            });
+        </script>
+    @endif
 </div>

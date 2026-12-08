@@ -3,6 +3,29 @@
 
 <head>
     <meta charset="utf-8">
+
+    {{-- Consent-Mode-Default + Google Tag Manager: muss vor allem anderen stehen --}}
+    @include('partials.tracking.head')
+
+    <!-- Cookiebot -->
+    <script id="Cookiebot" src="https://consent.cookiebot.com/uc.js" data-cbid="068f8454-d3b3-4ce1-96a8-15597bb068ab"
+        data-blockingmode="manual" type="text/javascript"></script>
+
+    {{-- ALT: direkt eingebautes Google-Ads-Tag. Wird abgeschaltet über TRACKING_LEGACY_GTAG=false,
+         sobald das Ads-Tag in GTM läuft (siehe config/services.php → tracking.legacy_gtag). --}}
+    @if (config('services.tracking.legacy_gtag'))
+    <!-- Google tag (gtag.js) -->
+    <script type="text/plain" data-cookieconsent="marketing" async
+        src="https://www.googletagmanager.com/gtag/js?id=AW-18587260157"></script>
+    <script type="text/plain" data-cookieconsent="marketing">
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'AW-18587260157');
+    </script>
+    @endif
+
     <title>{{ config('app.name', 'Habaneando') }} @yield('title')</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}" sizes="192x192">
@@ -29,8 +52,8 @@
     @livewireStyles
     @yield('css')
 
-    <!-- Meta Pixel Code -->
-    <script>
+    <!-- Meta Pixel Code (lädt erst nach Einwilligung in Marketing-Cookies) -->
+    <script type="text/plain" data-cookieconsent="marketing">
     !function(f,b,e,v,n,t,s)
     {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
     n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -49,6 +72,7 @@
 </head>
 
 <body>
+    @include('partials.tracking.body')
     <livewire:frontendTopNavigation />
     {{ $slot }}
     <x-contact />
