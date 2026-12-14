@@ -75,7 +75,12 @@
                     @foreach (config('abo.laufzeiten') as $monate => $laufzeitLabel)
                         <div class="grid grid-cols-[1.2fr_repeat(3,1fr)] items-center gap-1 rounded-lg border px-3 py-2 sm:px-4
                             {{ $laufzeit === $monate ? 'border-red-200 bg-red-50' : 'border-neutral-200 bg-white' }}">
-                            <span class="font-semibold text-neutral-900">{{ $laufzeitLabel }}</span>
+                            <span class="font-semibold text-neutral-900">
+                                {{ $laufzeitLabel }}
+                                @if ($monate === 12)
+                                    <span class="mt-0.5 block w-fit rounded-full bg-red-700 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">Preisempfehlung</span>
+                                @endif
+                            </span>
                             @foreach ($umfaenge as $key => $u)
                                 @php $gewaehlt = $laufzeit === $monate && $umfang === $key; @endphp
                                 <button type="button" role="radio" aria-checked="{{ $gewaehlt ? 'true' : 'false' }}"
@@ -135,9 +140,28 @@
         @if ($schritt === 'C')
             <h2 class="text-3xl font-bold text-neutral-900">Zahlung</h2>
 
+            @if ($abgebrochen)
+                <p class="mt-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200" role="status">
+                    Die Zahlung wurde abgebrochen – es wurde nichts abgebucht. Du kannst es einfach noch einmal versuchen.
+                </p>
+            @endif
+
+            @error('zahlung')
+                <p class="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-100" role="alert">{{ $message }}</p>
+            @enderror
+
             <form id="zahlung" wire:submit="weiter" class="mt-6 space-y-4" novalidate>
                 <fieldset class="rounded-lg border border-neutral-200 bg-white p-4">
-                    <legend class="px-1 font-semibold text-neutral-900">Name und E-Mail</legend>
+                    <legend class="px-1 font-semibold text-neutral-900">Deine Kontaktdaten</legend>
+
+                    @unless ($eingeloggt)
+                        <p class="mb-3 text-sm text-neutral-600">
+                            Schon Kundin oder Kunde bei uns?
+                            <a href="{{ route('frontend.abo.login') }}" class="font-semibold text-red-700 underline">Anmelden</a>
+                            – sonst legen wir dein Konto nach der Zahlung automatisch an.
+                        </p>
+                    @endunless
+
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label for="name" class="block text-sm text-neutral-600">Vor- und Nachname</label>
@@ -147,96 +171,75 @@
                         </div>
                         <div>
                             <label for="email" class="block text-sm text-neutral-600">E-Mail</label>
-                            <input id="email" type="email" wire:model="email" autocomplete="email"
-                                class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700">
-                            @error('email') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                            <input id="email" type="email" wire:model="email" autocomplete="email" @readonly($eingeloggt)
+                                class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700 read-only:bg-neutral-100 read-only:text-neutral-600">
+                            @error('email')
+                                <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                                @if ($kontoVorhanden)
+                                    <a href="{{ route('frontend.abo.login') }}" class="mt-2 inline-flex min-h-11 items-center rounded-md bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-600">Jetzt anmelden</a>
+                                @endif
+                            @enderror
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="telefon" class="block text-sm text-neutral-600">Telefon <span class="text-neutral-400">(optional)</span></label>
+                            <input id="telefon" type="tel" wire:model="telefon" autocomplete="tel"
+                                class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700 sm:w-1/2">
+                            @error('telefon') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
                         </div>
                     </div>
                 </fieldset>
 
-                <fieldset class="rounded-lg border border-neutral-200 bg-white p-4"
-                    x-data="{ iban: @entangle('iban'), get ok() { return window.aboIbanOk(this.iban) }, get leer() { return !this.iban || this.iban.replace(/\s/g,'').length < 5 } }">
-                    <legend class="px-1 font-semibold text-neutral-900">SEPA-Lastschrift</legend>
-                    <label for="iban" class="block text-sm text-neutral-600">IBAN</label>
-                    <input id="iban" type="text" x-model="iban" inputmode="text" autocomplete="off" spellcheck="false"
-                        placeholder="DE00 0000 0000 0000 0000 00"
-                        class="mt-1 block min-h-12 w-full rounded-md border-0 font-mono uppercase tracking-wider ring-1 ring-inset focus:ring-2"
-                        :class="leer ? 'ring-neutral-300 focus:ring-red-700' : (ok ? 'ring-green-600 focus:ring-green-600' : 'ring-red-400 focus:ring-red-700')">
-                    <p class="mt-1 text-sm" x-show="!leer" x-cloak :class="ok ? 'text-green-700' : 'text-red-700'"
-                        x-text="ok ? 'IBAN-Format ist gültig.' : 'Diese IBAN scheint nicht zu stimmen.'"></p>
-                    @error('iban') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
-                    <p class="mt-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
-                        <strong>Demo:</strong> Die IBAN wird nur geprüft, nicht gespeichert. Es wird nichts abgebucht.
-                        {{-- PLATZHALTER vor Livegang: SEPA-Mandatstext inkl. Gläubiger-ID und Mandatsreferenz (Text liefert Jenny/Katy) --}}
-                        <br><strong>[Platzhalter: SEPA-Mandatstext mit Gläubiger-ID – folgt]</strong>
+                <div class="rounded-lg border border-neutral-200 bg-white p-4">
+                    <h3 class="font-semibold text-neutral-900">Deine Auswahl</h3>
+                    <ul class="mt-2 space-y-1 text-sm text-neutral-700">
+                        @foreach ($gewaehlt as $k)
+                            <li><strong>{{ $k['kurz'] }}:</strong> {{ $k['termin'] }}</li>
+                        @endforeach
+                    </ul>
+                    <p class="mt-3 text-sm text-neutral-600">
+                        Bezahlen kannst du im nächsten Schritt sicher über <strong>Stripe</strong> – mit Karte oder per SEPA-Lastschrift.
+                        Deine Bankdaten gibst du nur bei Stripe ein, nicht bei uns.
                     </p>
-                </fieldset>
+                </div>
 
                 <div class="rounded-lg bg-red-50 p-4 ring-1 ring-red-100">
-                    <label class="flex items-start gap-3">
+                    <h3 class="font-semibold text-neutral-900">Hinweis zum Abo</h3>
+                    @if ($eckdaten)
+                        <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm text-neutral-800">
+                            <dt>Start deiner Mitgliedschaft</dt><dd class="font-semibold">{{ $eckdaten['start'] }}</dd>
+                            <dt>Erste Abbuchung</dt><dd class="font-semibold">{{ $eckdaten['erste_abbuchung'] }}</dd>
+                            <dt>Danach</dt><dd class="font-semibold">monatlich {{ $this->preis }} €</dd>
+                            <dt>Mindestlaufzeit bis</dt><dd class="font-semibold">{{ $eckdaten['mindestlaufzeit_bis'] }}</dd>
+                        </dl>
+                    @endif
+                    <p class="mt-3 text-sm text-neutral-700">
+                        Nach der Mindestlaufzeit verlängert sich deine Mitgliedschaft automatisch monatlich zum gleichen Preis.
+                        Du kannst dann jederzeit mit einer Frist von einem Monat kündigen – ganz einfach in deinem Konto
+                        oder über <a href="{{ route('frontend.abo.kuendigen') }}" target="_blank" class="text-red-700 underline">Verträge hier kündigen</a>.
+                    </p>
+
+                    <label class="mt-4 flex items-start gap-3">
                         <input type="checkbox" wire:model="agb" class="mt-1 h-5 w-5 rounded border-neutral-400 text-red-700 focus:ring-red-700">
                         <span class="font-semibold text-neutral-900">
                             Ich habe die <a href="{{ route('frontend.page', 'agb') }}" target="_blank" class="text-red-700 underline">AGB</a> gelesen und akzeptiere sie.
                         </span>
                     </label>
                     @error('agb') <p class="ml-8 mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
-                    <p class="mt-3 text-sm text-neutral-700">
-                        Ohne fristgerechte Kündigung verlängert sich dein Vertrag auf unbestimmte Zeit.
-                        Danach kannst du jederzeit mit einer Frist von einem Monat kündigen.
+
+                    <p class="mt-3 text-xs text-neutral-600">
+                        Informationen zum Datenschutz findest du in unserer
+                        <a href="{{ route('frontend.page', 'datenschutz') }}" target="_blank" class="underline">Datenschutzerklärung</a>.
                     </p>
-                    {{-- PLATZHALTER vor Livegang: Widerrufsbelehrung + Link Datenschutzerklärung (Rechtstexte liefert Katy) --}}
-                    <p class="mt-2 text-xs text-neutral-500">[Platzhalter: Widerrufsbelehrung und Hinweis zur Datenschutzerklärung – folgt]</p>
+                    {{-- PLATZHALTER vor Livegang: Text liefert Katy (docs/abomodell/LIVEGANG.md) --}}
+                    <p class="mt-2 rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">[TEXT VON KATY: Widerrufsbelehrung]</p>
                 </div>
             </form>
-        @endif
-
-        {{-- ===== Schritt D: Bestätigung ===== --}}
-        @if ($schritt === 'D')
-            <div class="py-6 text-center">
-                <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-                    <svg class="h-10 w-10 text-green-700" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
-                </div>
-                <h2 class="mt-6 text-3xl font-bold text-neutral-900">Deine Anmeldung<br>ist bestätigt!</h2>
-            </div>
-
-            <div class="rounded-lg border border-neutral-200 bg-white p-5">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <p class="text-sm font-semibold text-neutral-500">Deine Kurse</p>
-                        <p class="mt-1 text-2xl font-bold text-neutral-900">{{ collect($gewaehlt)->pluck('kurz')->implode(' + ') }}</p>
-                        <p class="mt-2 text-neutral-600">{{ $this->tarifText }}</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-3xl font-bold text-neutral-900">{{ $this->preis }} €</p>
-                        <p class="text-sm text-neutral-500">pro Monat</p>
-                    </div>
-                </div>
-                <ul class="mt-4 space-y-1 border-t border-neutral-100 pt-4 text-sm text-neutral-700">
-                    @foreach ($gewaehlt as $k)
-                        <li><strong>{{ $k['kurz'] }}:</strong> {{ $k['termin'] }}</li>
-                    @endforeach
-                </ul>
-                @if (!empty($gewaehlt))
-                    <p class="mt-3 text-sm text-neutral-600">Dein Start: <strong>{{ $gewaehlt[0]['start']->format('d.m.Y') }}</strong></p>
-                @endif
-            </div>
-
-            {{-- Tracking (Teil A, 4.5): kurs_anmeldung – in der Demo per ABO_TRACKING_ENABLED abgeschaltet --}}
-            @if (config('abo.tracking_enabled'))
-                @include('partials.tracking.datalayer-event', ['payload' => $this->trackingPayload()])
-            @endif
         @endif
     </div>
 
     {{-- ===== Feste Leiste unten ===== --}}
     <div class="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur">
         <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4 sm:px-6">
-            @if ($schritt === 'D')
-                <a href="{{ route('frontend.home') }}"
-                    class="flex min-h-12 w-full items-center justify-center rounded-lg bg-red-700 px-6 text-lg font-semibold text-white hover:bg-red-600">
-                    Zur Startseite
-                </a>
-            @else
                 <div class="min-w-0">
                     <p class="whitespace-nowrap text-2xl font-bold text-neutral-900">{{ $this->preis }} € <span class="text-base font-normal text-neutral-600">/ Monat</span></p>
                     <p class="text-xs text-neutral-600 sm:text-sm">{{ $this->tarifText }}</p>
@@ -245,27 +248,17 @@
                     <button type="{{ $schritt === 'C' ? 'submit' : 'button' }}" @if ($schritt === 'C') form="zahlung" @else wire:click="weiter" @endif
                         wire:loading.attr="disabled"
                         class="min-h-12 rounded-lg bg-red-700 px-4 text-base font-semibold text-white shadow-sm hover:bg-red-600 disabled:opacity-60 sm:text-lg">
-                        @switch($schritt)
-                            @case('A') Weiter zur Kurswahl → @break
-                            @case('B') Weiter zur Zahlung → @break
-                            @case('C') Zahlungspflichtig buchen @break
-                        @endswitch
+                        <span wire:loading.remove>
+                            @switch($schritt)
+                                @case('A') Weiter zur Kurswahl → @break
+                                @case('B') Weiter zur Zahlung → @break
+                                @case('C') Zahlungspflichtig bestellen @break
+                            @endswitch
+                        </span>
+                        <span wire:loading>{{ $schritt === 'C' ? 'Weiter zu Stripe …' : 'Einen Moment …' }}</span>
                     </button>
                 </div>
-            @endif
         </div>
     </div>
 
-    <script>
-        // IBAN-Prüfung im Browser (Mod 97), gleiche Logik wie AboAnmeldung::istGueltigeIban()
-        window.aboIbanOk = function (wert) {
-            const iban = (wert || '').replace(/\s+/g, '').toUpperCase();
-            if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) return false;
-            if (iban.startsWith('DE') && iban.length !== 22) return false;
-            const zahl = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, c => (c.charCodeAt(0) - 55).toString());
-            let rest = 0;
-            for (let i = 0; i < zahl.length; i += 7) rest = parseInt(rest + zahl.substring(i, i + 7), 10) % 97;
-            return rest === 1;
-        };
-    </script>
 </div>

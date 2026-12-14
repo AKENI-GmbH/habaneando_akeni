@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Livewire\Frontend\Abo\AboAnmeldung;
+use App\Livewire\Frontend\Abo\AboDanke;
+use App\Services\Abo\StripeAbo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -178,74 +180,107 @@ class AboAnmeldungTest extends TestCase
             ->assertSet('name', 'Maria Muster');
     }
 
-    public function test_payment_step_validates_iban_and_agb(): void
+    public function test_payment_step_validates_contact_and_agb(): void
     {
         $this->zuSchrittC()
             ->set('name', 'Maria Muster')
-            ->set('email', 'maria@example.org')
-            ->set('iban', 'DE89 3704 0044 0532 0130 01') // Prüfziffer falsch
+            ->set('email', 'keine-mail-adresse')
             ->call('weiter')
-            ->assertHasErrors(['iban', 'agb'])
+            ->assertHasErrors(['email', 'agb'])
             ->assertSet('schritt', 'C')
-            ->assertSee('Zahlungspflichtig buchen');
+            ->assertSee('Zahlungspflichtig bestellen');
+
+        $this->assertSame(0, DB::table('memberships')->count(), 'Ohne gültige Daten darf nichts angelegt werden');
     }
 
-    public function test_successful_booking_shows_confirmation_and_stores_nothing(): void
+    public function test_booking_creates_pending_membership_and_redirects_to_stripe(): void
     {
+        $this->fakeStripe();
         $tabellen = ['customers', 'club_members', 'course_subscriptions'];
         $vorher = collect($tabellen)->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()]);
 
-        $c = $this->zuSchrittC()
+        $this->zuSchrittC()
             ->set('name', 'Maria Muster')
             ->set('email', 'maria@example.org')
-            ->set('iban', 'de89 3704 0044 0532 0130 00')
             ->set('agb', true)
             ->call('weiter')
             ->assertHasNoErrors()
-            ->assertSet('schritt', 'D')
-            ->assertSet('iban', '')
-            ->assertSee('Deine Anmeldung')
-            ->assertSee('Salsa + Bachata')
-            ->assertSee('12 Monate · 2 Std. pro Woche')
-            ->assertSee('99 €')
-            ->assertSee('Zur Startseite')
-            ->assertDontSee('kurs_anmeldung');
+            ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_feature');
 
-        $this->assertStringStartsWith('DEMO-', $c->get('demoId'));
+        $m = DB::table('memberships')->sole();
+        $this->assertSame('pending', $m->status, 'Bestätigt wird erst per Webhook');
+        $this->assertSame(9900, (int) $m->preis_cent);
+        $this->assertSame('cs_test_feature', $m->stripe_checkout_session_id);
+        $this->assertEqualsCanonicalizing([$this->salsa(), $this->bachata()], DB::table('membership_courses')->pluck('course_id')->all());
+
         foreach ($tabellen as $t) {
-            $this->assertSame($vorher[$t], DB::table($t)->count(), "In {$t} darf nichts gespeichert werden");
+            $this->assertSame($vorher[$t], DB::table($t)->count(), "In {$t} darf vor der Bestätigung nichts gespeichert werden");
         }
     }
 
     public function test_tracking_event_only_when_enabled_and_without_personal_data(): void
     {
-        config(['abo.tracking_enabled' => true]);
-
-        $c = $this->zuSchrittC()
+        $this->fakeStripe();
+        $this->zuSchrittC()
             ->set('name', 'Maria Muster')
             ->set('email', 'maria@example.org')
-            ->set('iban', 'DE89370400440532013000')
             ->set('agb', true)
-            ->call('weiter')
+            ->call('weiter');
+        DB::table('memberships')->update(['confirmed_at' => now(), 'status' => 'scheduled']);
+
+        // aus: kein Event
+        Livewire::withQueryParams(['session_id' => 'cs_test_feature'])->test(AboDanke::class)
+            ->assertSee('Deine Anmeldung')
+            ->assertDontSee('kurs_anmeldung');
+
+        // an: Event ohne personenbezogene Daten
+        config(['abo.tracking_enabled' => true]);
+        $c = Livewire::withQueryParams(['session_id' => 'cs_test_feature'])->test(AboDanke::class)
             ->assertSee('"event":"kurs_anmeldung"', false)
             ->assertSee('"value":99', false)
             ->assertSee('"tarif_laufzeit":"12 Monate"', false);
 
-        $payload = json_encode($c->instance()->trackingPayload());
+        $payload = json_encode($c->get('trackingEvent'));
         $this->assertStringNotContainsString('Maria', $payload);
         $this->assertStringNotContainsString('example.org', $payload);
-        $this->assertStringNotContainsString('DE89', $payload);
     }
 
-    public function test_iban_check(): void
+    public function test_no_iban_is_asked_or_stored(): void
     {
-        $this->assertTrue(AboAnmeldung::istGueltigeIban('DE89 3704 0044 0532 0130 00'));
-        $this->assertTrue(AboAnmeldung::istGueltigeIban('de89370400440532013000'));
-        $this->assertTrue(AboAnmeldung::istGueltigeIban('AT61 1904 3002 3457 3201'));
-        $this->assertFalse(AboAnmeldung::istGueltigeIban('DE89 3704 0044 0532 0130 01'));
-        $this->assertFalse(AboAnmeldung::istGueltigeIban('DE89 3704 0044 0532 0130'));
-        $this->assertFalse(AboAnmeldung::istGueltigeIban('Hallo'));
-        $this->assertFalse(AboAnmeldung::istGueltigeIban(''));
+        // Zahlung läuft komplett über Stripe (docs/01-abo.md): kein IBAN-Feld, keine IBAN-Spalte.
+        $this->zuSchrittC()
+            ->assertDontSee('IBAN')
+            ->assertSee('Stripe');
+
+        $this->assertFalse(property_exists(AboAnmeldung::class, 'iban'));
+        foreach (\Illuminate\Support\Facades\Schema::getColumnListing('memberships') as $spalte) {
+            $this->assertStringNotContainsStringIgnoringCase('iban', $spalte);
+        }
+    }
+
+    /** Stripe-Aufrufe ersetzen: kein Netz, feste Checkout-URL. */
+    private function fakeStripe(): void
+    {
+        $this->app->instance(StripeAbo::class, new class extends StripeAbo {
+            public function preisId(int $laufzeit, string $umfang): string
+            {
+                return 'price_test_' . $laufzeit . '_' . $umfang;
+            }
+
+            public function erstelleCheckout(array $parameter, string $idempotencyKey): \Stripe\Checkout\Session
+            {
+                return \Stripe\Checkout\Session::constructFrom(['id' => 'cs_test_feature', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_feature', 'payment_status' => 'unpaid']);
+            }
+
+            public function checkoutSession(string $sessionId): \Stripe\Checkout\Session
+            {
+                return \Stripe\Checkout\Session::constructFrom(['id' => $sessionId, 'payment_status' => 'paid']);
+            }
+
+            public function checkoutAblaufenLassen(string $sessionId): void
+            {
+            }
+        });
     }
 
     private function zuSchrittC()

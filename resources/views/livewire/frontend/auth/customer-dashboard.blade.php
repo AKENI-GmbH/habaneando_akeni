@@ -30,6 +30,10 @@
 
         <div class="mt-6">
             @if ($activeTab === 'my-account')
+                {{-- Abomodell (docs/01-abo.md 1.5): neue Mitgliedschaft, nur mit ABO_FLOW_ENABLED --}}
+                @if (config('abo.enabled'))
+                    <livewire:frontend.abo.meine-mitgliedschaft />
+                @endif
                 <div>Willkommen in Ihrem Habaneando-Konto</div>
             @elseif ($activeTab === 'membership')
                 @if ($membership)

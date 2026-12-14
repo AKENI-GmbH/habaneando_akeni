@@ -29,6 +29,17 @@ return [
         'token' => env('POSTMARK_TOKEN'),
     ],
 
+    /*
+    | Stripe. Neuer Code liest die Keys nur hierüber (config('services.stripe.*')),
+    | nie per env() – sonst funktioniert es nach `php artisan config:cache` nicht mehr.
+    | Lokal: Sandbox-Keys (pk_test_/sk_test_), Webhook-Secret aus `stripe listen`.
+    */
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

@@ -13,5 +13,6 @@ class VerifyCsrfToken extends Middleware
      */
     protected $except = [
         'admin/*',
+        'stripe/webhook', // Stripe signiert jede Anfrage, geprüft in StripeWebhookController
     ];
 }

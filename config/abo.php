@@ -2,14 +2,15 @@
 
 /*
 |--------------------------------------------------------------------------
-| Abomodell – neuer Anmelde-Flow (DEMO)
+| Abomodell – Anmelde-Flow (Club-Mitgliedschaft)
 |--------------------------------------------------------------------------
-| Stand: Demo für den Kundentermin am 04.12.2026, nach Katys Entwurf vom 27.11.
 | Läuft nur, wenn ABO_FLOW_ENABLED=true gesetzt ist (Standard: aus).
-| Es werden keine Verträge angelegt, keine Zahlungen ausgelöst und keine IBANs gespeichert.
+| Zahlung über Stripe Checkout (Abo, Karte + SEPA-Lastschrift). Bestätigt wird
+| ausschließlich per Stripe-Webhook. Keine IBAN in unserer Datenbank.
 |
-| ⚠ Laufzeiten 3/12/24 Monate laut Entwurf 27.11. – docs/abomodell/ABOMODELL.md (R-01)
-|   nennt 1/6/12 Monate. Vor dem Livegang klären.
+| Laufzeiten 3/12/24 Monate und Preise: verbindlich seit 14.12.2026
+| (docs/01-abo.md). Diese Datei ist die EINZIGE Preisquelle im Code –
+| `php artisan abo:stripe-sync` legt daraus die Stripe-Preise an.
 */
 
 return [
@@ -20,6 +21,22 @@ return [
     // dataLayer-Event "kurs_anmeldung" in Schritt D. In der Demo AUS lassen,
     // sonst zählt Google Ads Test-Anmeldungen als echte Conversions.
     'tracking_enabled' => (bool) env('ABO_TRACKING_ENABLED', false),
+
+    // Empfänger der Info-Mails an die Schule (neue Mitgliedschaft, Kündigung, Zahlungsproblem).
+    'notify_email' => env('ABO_NOTIFY_EMAIL', 'info@habaneando.com'),
+
+    // Stripe: ein Produkt, neun Monatspreise. Die Preise werden über lookup_key gefunden,
+    // z. B. "abo_12m_2h" (siehe App\Services\Abo\AboTarif::lookupKey()).
+    'stripe' => [
+        'produkt_name' => 'Habaneando Club-Mitgliedschaft',
+        'lookup_key_prefix' => 'abo',
+        'waehrung' => 'eur',
+        // Sicherung: Mit Live-Keys arbeitet der Abo-Code nur, wenn ABO_STRIPE_LIVE=true gesetzt ist (Livegang).
+        'live_erlaubt' => (bool) env('ABO_STRIPE_LIVE', false),
+    ],
+
+    // Zeitzone für Startdatum, Mindestlaufzeit und Kündigungstermine.
+    'zeitzone' => 'Europe/Berlin',
 
     // Laufzeit in Monaten => Anzeigename
     'laufzeiten' => [

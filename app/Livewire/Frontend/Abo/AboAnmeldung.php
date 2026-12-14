@@ -4,28 +4,30 @@ namespace App\Livewire\Frontend\Abo;
 
 use App\Models\Course;
 use App\Models\CourseCategory;
+use App\Services\Abo\AboFehler;
+use App\Services\Abo\AboKontoVorhanden;
+use App\Services\Abo\AboKurse;
+use App\Services\Abo\AboTarif;
+use App\Services\Abo\AboTermine;
+use App\Services\Abo\Mitgliedschaften;
 use Carbon\Carbon;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
 
 /**
- * DEMO: Neuer Anmelde-Flow fürs Abomodell (A Tarif → B Kurse → C Zahlung → D Bestätigung).
+ * Anmelde-Flow fürs Abomodell (A Tarif → B Kurse → C Zahlung → D Bestätigung), docs/01-abo.md 1.2.
  *
- * Es wird NICHTS gespeichert: keine Datenbankeinträge, keine Zahlung, keine IBAN.
- * Route nur aktiv mit ABO_FLOW_ENABLED=true (config/abo.php).
- *
- * TODO vor dem Livegang (siehe docs/abomodell/ABOMODELL.md und Briefing C.3):
- *  - Laufzeiten klären (Entwurf 27.11.: 3/12/24, ABOMODELL R-01: 1/6/12)
- *  - Zahlung über Stripe statt IBAN-Feld? (ABOMODELL R-22) bzw. SEPA-Mandatstext inkl.
- *    Gläubiger-ID und Mandatsreferenz
- *  - Widerrufsbelehrung, Link zur Datenschutzerklärung im Zahlungsschritt
- *  - Kündigungsbutton nach § 312k BGB („Verträge hier kündigen“)
- *  - Bestätigungsmail nach Schritt D
- *  - Speichern der Mitgliedschaft + gewählten Kurse (Admin), Kundenkonto ja/nein
+ * - Preise/Tarife nur aus config/abo.php (AboTarif), Kurswahl wird serverseitig geprüft (AboKurse).
+ * - „Zahlungspflichtig bestellen“ legt die Mitgliedschaft als `pending` an und leitet zu Stripe Checkout
+ *   (Karte oder SEPA-Lastschrift). Keine IBAN auf unserer Seite.
+ * - Schritt D ist die Seite AboDanke (nach der Rückkehr von Stripe). Bestätigt wird nur per Webhook.
+ * - Route nur aktiv mit ABO_FLOW_ENABLED=true.
  */
 class AboAnmeldung extends Component
 {
     public const SCHRITTE = ['A' => 'Tarif', 'B' => 'Kurse', 'C' => 'Zahlung', 'D' => 'Bestätigung'];
+
+    private const ENTWURF = 'abo.entwurf';
 
     public string $schritt = 'A';
 
@@ -40,16 +42,18 @@ class AboAnmeldung extends Component
 
     public string $email = '';
 
-    /** Wird nur geprüft, nie gespeichert; nach dem Buchen sofort geleert. */
-    public string $iban = '';
+    public string $telefon = '';
 
     public bool $agb = false;
 
+    /** E-Mail gehört zu einem bestehenden Konto → Login-Hinweis zeigen. */
+    public bool $kontoVorhanden = false;
+
+    /** Kunde kommt von Stripe zurück, ohne bezahlt zu haben. */
+    public bool $abgebrochen = false;
+
     /** Interner Merker für das Scrollen nach Schrittwechsel (nicht an den Browser gesendet). */
     protected ?string $schrittVorher = null;
-
-    /** Demo-Buchungsnummer für Schritt D (keine echte Buchung). */
-    public ?string $demoId = null;
 
     public function mount(): void
     {
@@ -61,19 +65,50 @@ class AboAnmeldung extends Component
         foreach (config('abo.kurse') as $kurs) {
             $this->auswahl[$kurs['subcategory_id']] = null;
         }
+
+        $this->ladeEntwurf();
+
+        if ($kunde = $this->kunde()) {
+            $this->name = trim($kunde->full_name);
+            $this->email = (string) $kunde->email;
+            $this->telefon = $this->telefon ?: (string) $kunde->phone;
+        }
+
+        if (request()->boolean('abgebrochen')) {
+            $this->abgebrochen = true;
+            $this->schritt = $this->anzahlGewaehlt() > 0 ? 'C' : 'A';
+        }
+    }
+
+    protected function kunde(): ?\App\Models\Customer
+    {
+        return auth()->guard('customer')->user();
     }
 
     // ---------------------------------------------------------------- Schritt A
 
     public function waehleTarif(int $laufzeit, string $umfang): void
     {
-        if (!isset(config('abo.preise')[$laufzeit][$umfang])) {
+        if (!AboTarif::gibtEs($laufzeit, $umfang)) {
             return;
         }
 
         $this->laufzeit = $laufzeit;
         $this->umfang = $umfang;
         $this->kuerzeAuswahlAufLimit();
+    }
+
+    /** Tarif direkt im Browser manipuliert (z. B. Laufzeit 6)? Dann ignorieren und Vorauswahl nehmen. */
+    public function updated(string $feld): void
+    {
+        if (in_array($feld, ['laufzeit', 'umfang'], true) && !AboTarif::gibtEs($this->laufzeit, $this->umfang)) {
+            $this->laufzeit = (int) config('abo.vorauswahl.laufzeit');
+            $this->umfang = (string) config('abo.vorauswahl.umfang');
+        }
+
+        if (in_array($feld, ['laufzeit', 'umfang'], true)) {
+            $this->kuerzeAuswahlAufLimit();
+        }
     }
 
     public function getPreisProperty(): int
@@ -83,24 +118,44 @@ class AboAnmeldung extends Component
 
     public function getKursLimitProperty(): ?int
     {
-        return config('abo.umfaenge')[$this->umfang]['kurse'];
+        return AboTarif::kursLimit($this->umfang);
     }
 
     public function getTarifTextProperty(): string
     {
-        return config('abo.laufzeiten')[$this->laufzeit] . ' · ' . config('abo.umfaenge')[$this->umfang]['kurz'];
+        return AboTarif::text($this->laufzeit, $this->umfang);
     }
 
     // ---------------------------------------------------------------- Schritt B
 
     public function updatedAuswahl($value, $key): void
     {
-        $this->auswahl[$key] = $value === '' || $value === null ? null : (int) $value;
+        $sid = (int) $key;
+
+        // Nur bekannte Kurskarten; alles andere ignorieren (manipulierte Anfrage).
+        if (!in_array($sid, AboKurse::unterkategorien(), true)) {
+            unset($this->auswahl[$key]);
+            return;
+        }
+
+        $courseId = $value === '' || $value === null ? null : (int) $value;
+
+        if ($courseId !== null) {
+            $kurs = AboKurse::termine($sid)->firstWhere('id', $courseId);
+
+            if (!$kurs || AboKurse::istVoll($kurs)) {
+                $this->auswahl[$sid] = null;
+                $this->addError('auswahl', 'Dieser Termin ist nicht buchbar. Bitte wähle einen anderen.');
+                return;
+            }
+        }
+
+        $this->auswahl[$sid] = $courseId;
 
         $limit = $this->kursLimit;
         if ($limit !== null && $this->anzahlGewaehlt() > $limit) {
             // Zuletzt gewählten Kurs wieder abwählen und Hinweis zeigen
-            $this->auswahl[$key] = null;
+            $this->auswahl[$sid] = null;
             $this->addError('auswahl', "Mit deinem Tarif kannst du {$limit} " . ($limit === 1 ? 'Kurs' : 'Kurse') . ' wählen.');
             return;
         }
@@ -136,15 +191,11 @@ class AboAnmeldung extends Component
         $karten = [];
 
         foreach (config('abo.kurse') as $kurs) {
-            $termine = Course::where('subcategory_id', $kurs['subcategory_id'])
-                ->where('status', true)
-                ->whereDate('start_date', '>=', now()->toDateString())
-                ->orderBy('start_date')
-                ->get()
+            $termine = AboKurse::termine((int) $kurs['subcategory_id'])
                 ->map(fn (Course $c) => [
                     'id' => $c->id,
-                    'text' => $this->terminText($c),
-                    'ausgebucht' => (bool) $c->is_sold_out,
+                    'text' => AboKurse::terminText($c),
+                    'ausgebucht' => AboKurse::istVoll($c),
                 ])
                 ->all();
 
@@ -152,13 +203,6 @@ class AboAnmeldung extends Component
         }
 
         return $karten;
-    }
-
-    private function terminText(Course $c): string
-    {
-        $start = Carbon::parse($c->start_date)->format('d.m.');
-
-        return "{$c->day_abbreviation} {$c->schedule_time_from}–{$c->schedule_time_to} Uhr · ab {$start}";
     }
 
     private function kategorieBild(string $slug): string
@@ -183,14 +227,32 @@ class AboAnmeldung extends Component
         $titel = collect(config('abo.kurse'))->keyBy('subcategory_id');
 
         return Course::whereIn('id', array_filter($this->auswahl))
+            ->whereIn('subcategory_id', AboKurse::unterkategorien())
             ->orderBy('start_date')
             ->get()
             ->map(fn (Course $c) => [
                 'kurz' => $titel[$c->subcategory_id]['kurz'] ?? $c->name,
-                'termin' => $this->terminText($c),
+                'termin' => AboKurse::terminText($c),
                 'start' => Carbon::parse($c->start_date),
             ])
             ->all();
+    }
+
+    /** Startdatum, erste Abbuchung, Mindestlaufzeit – für die Hinweisbox in Schritt C. */
+    public function eckdaten(): ?array
+    {
+        $kurse = Course::whereIn('id', array_filter($this->auswahl))->get();
+        if ($kurse->isEmpty()) {
+            return null;
+        }
+
+        $start = AboTermine::startDatum($kurse);
+
+        return [
+            'start' => $start->format('d.m.Y'),
+            'erste_abbuchung' => AboTermine::trialEnde($start) ? $start->format('d.m.Y') : 'bei Abschluss (heute)',
+            'mindestlaufzeit_bis' => AboTermine::mindestlaufzeitEnde($start, $this->laufzeit)->format('d.m.Y'),
+        ];
     }
 
     // ---------------------------------------------------------------- Navigation
@@ -242,6 +304,13 @@ class AboAnmeldung extends Component
             return false;
         }
 
+        try {
+            AboKurse::pruefeAuswahl($this->auswahl, $this->umfang);
+        } catch (AboFehler $e) {
+            $this->addError('auswahl', $e->getMessage());
+            return false;
+        }
+
         return true;
     }
 
@@ -249,68 +318,103 @@ class AboAnmeldung extends Component
 
     private function buchen(): void
     {
-        $this->iban = strtoupper(preg_replace('/\s+/', '', $this->iban));
+        $this->kontoVorhanden = false;
+        $kunde = $this->kunde();
+
+        if ($kunde) {
+            $this->email = (string) $kunde->email; // eingeloggt: immer die Konto-Adresse
+        }
 
         $this->validate([
             'name' => 'required|string|max:120',
             'email' => 'required|email|max:190',
-            'iban' => ['required', function ($attr, $value, $fail) {
-                if (!self::istGueltigeIban($value)) {
-                    $fail('Bitte gib eine gültige IBAN ein.');
-                }
-            }],
+            'telefon' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()\/\-]*$/'],
             'agb' => 'accepted',
         ], [
             'name.required' => 'Bitte gib deinen Namen ein.',
             'email.required' => 'Bitte gib deine E-Mail-Adresse ein.',
             'email.email' => 'Bitte gib eine gültige E-Mail-Adresse ein.',
-            'iban.required' => 'Bitte gib deine IBAN ein.',
+            'telefon.regex' => 'Bitte gib eine gültige Telefonnummer ein.',
             'agb.accepted' => 'Bitte bestätige, dass du die AGB gelesen hast.',
         ]);
 
-        // DEMO: Hier würde später die Mitgliedschaft angelegt (Stripe / SEPA-Mandat).
-        // Die IBAN wird nicht gespeichert und sofort verworfen.
-        $this->iban = '';
-        $this->demoId = 'DEMO-' . Str::upper(Str::random(8));
-        $this->schritt = 'D';
+        if (!$this->pruefeKurse()) {
+            $this->schritt = 'B';
+            return;
+        }
+
+        $schluessel = 'abo-checkout:' . request()->ip();
+        if (RateLimiter::tooManyAttempts($schluessel, 10)) {
+            $this->addError('zahlung', 'Zu viele Versuche. Bitte warte ein paar Minuten.');
+            return;
+        }
+        RateLimiter::hit($schluessel, 600);
+
+        try {
+            $url = app(Mitgliedschaften::class)->starteCheckout(
+                $this->laufzeit,
+                $this->umfang,
+                $this->auswahl,
+                ['name' => $this->name, 'email' => $this->email, 'telefon' => $this->telefon ?: null],
+                $kunde,
+            );
+        } catch (AboKontoVorhanden $e) {
+            $this->kontoVorhanden = true;
+            $this->addError('email', $e->getMessage());
+            return;
+        } catch (AboFehler $e) {
+            $this->addError('zahlung', $e->getMessage());
+            return;
+        }
+
+        $this->redirect($url);
     }
 
-    /** IBAN-Prüfung nach ISO 13616 (Prüfziffer Mod 97). */
-    public static function istGueltigeIban(string $iban): bool
+    // ---------------------------------------------------------------- Entwurf in der Sitzung
+
+    /** Auswahl überlebt Login und Rückkehr von Stripe. Keine Bank- oder Zahlungsdaten. */
+    private function ladeEntwurf(): void
     {
-        $iban = strtoupper(preg_replace('/\s+/', '', $iban));
-
-        if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $iban)) {
-            return false;
-        }
-        if (str_starts_with($iban, 'DE') && strlen($iban) !== 22) {
-            return false;
+        $e = session(self::ENTWURF);
+        if (!is_array($e)) {
+            return;
         }
 
-        $umgestellt = substr($iban, 4) . substr($iban, 0, 4);
-        $zahl = preg_replace_callback('/[A-Z]/', fn ($m) => (string) (ord($m[0]) - 55), $umgestellt);
-
-        $rest = 0;
-        foreach (str_split($zahl, 7) as $teil) {
-            $rest = (int) (($rest . $teil) % 97);
+        if (AboTarif::gibtEs((int) ($e['laufzeit'] ?? 0), (string) ($e['umfang'] ?? ''))) {
+            $this->laufzeit = (int) $e['laufzeit'];
+            $this->umfang = (string) $e['umfang'];
         }
 
-        return $rest === 1;
+        foreach ((array) ($e['auswahl'] ?? []) as $sid => $courseId) {
+            if (array_key_exists((int) $sid, $this->auswahl) && $courseId) {
+                $kurs = AboKurse::termine((int) $sid)->firstWhere('id', (int) $courseId);
+                $this->auswahl[(int) $sid] = $kurs ? $kurs->id : null;
+            }
+        }
+        $this->kuerzeAuswahlAufLimit();
+
+        $this->name = (string) ($e['name'] ?? '');
+        $this->email = (string) ($e['email'] ?? '');
+        $this->telefon = (string) ($e['telefon'] ?? '');
+        if (in_array($e['schritt'] ?? 'A', ['A', 'B', 'C'], true)) {
+            $this->schritt = $e['schritt'];
+        }
+        if ($this->schritt === 'C' && $this->anzahlGewaehlt() === 0) {
+            $this->schritt = 'B';
+        }
     }
 
-    // ---------------------------------------------------------------- Schritt D
-
-    /** dataLayer-Payload für GTM (Teil A, 4.5). Keine personenbezogenen Daten. */
-    public function trackingPayload(): array
+    private function speichereEntwurf(): void
     {
-        return [
-            'event' => 'kurs_anmeldung',
-            'transaction_id' => $this->demoId,
-            'value' => $this->preis,
-            'currency' => 'EUR',
-            'tarif_laufzeit' => config('abo.laufzeiten')[$this->laufzeit],
-            'tarif_umfang' => config('abo.umfaenge')[$this->umfang]['kurz'],
-        ];
+        session()->put(self::ENTWURF, [
+            'laufzeit' => $this->laufzeit,
+            'umfang' => $this->umfang,
+            'auswahl' => $this->auswahl,
+            'name' => $this->name,
+            'email' => $this->email,
+            'telefon' => $this->telefon,
+            'schritt' => $this->schritt,
+        ]);
     }
 
     /** Nach jedem Schrittwechsel im Browser nach oben zur Fortschrittsanzeige scrollen. */
@@ -319,6 +423,8 @@ class AboAnmeldung extends Component
         if ($this->schrittVorher !== null && $this->schrittVorher !== $this->schritt) {
             $this->dispatch('abo-schritt');
         }
+
+        $this->speichereEntwurf();
     }
 
     public function hydrate(): void
@@ -330,7 +436,9 @@ class AboAnmeldung extends Component
     {
         return view('livewire.frontend.abo.abo-anmeldung', [
             'karten' => $this->schritt === 'B' ? $this->kursKarten() : [],
-            'gewaehlt' => in_array($this->schritt, ['C', 'D']) ? $this->gewaehlteKurse() : [],
+            'gewaehlt' => $this->schritt === 'C' ? $this->gewaehlteKurse() : [],
+            'eckdaten' => $this->schritt === 'C' ? $this->eckdaten() : null,
+            'eingeloggt' => $this->kunde() !== null,
         ])->title('Anmeldung');
     }
 }

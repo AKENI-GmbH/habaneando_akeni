@@ -68,10 +68,23 @@ Route::permanentRedirect('/tanzen/schnupperstunde', '/tanzen/probestunde');
 Route::get('/tanzen/{courseCategory}', CategoryShow::class)->name('frontend.course.category');
 Route::get('/mitgliedschaft', MembershipCreate::class)->name('frontend.memebrship.create');
 
-// DEMO Abomodell: neuer Anmelde-Flow, nur mit ABO_FLOW_ENABLED=true erreichbar (config/abo.php)
+// Abomodell: Anmelde-Flow, nur mit ABO_FLOW_ENABLED=true erreichbar (config/abo.php, docs/01-abo.md)
 if (config('abo.enabled')) {
     Route::get('/anmeldung-neu', \App\Livewire\Frontend\Abo\AboAnmeldung::class)->name('frontend.abo.anmeldung');
+    Route::get('/anmeldung-neu/danke', \App\Livewire\Frontend\Abo\AboDanke::class)->name('frontend.abo.danke');
+    // Login aus der Anmeldestrecke: danach zurück zur Strecke (Auswahl bleibt in der Sitzung erhalten)
+    Route::get('/anmeldung-neu/login', function () {
+        session()->put('url.intended', route('frontend.abo.anmeldung'));
+        return redirect()->route('frontend.login');
+    })->name('frontend.abo.login');
+    // Kündigungsseite ohne Login (§ 312k BGB „Verträge hier kündigen“)
+    Route::get('/vertraege-kuendigen', \App\Livewire\Frontend\Abo\AboKuendigungsformular::class)->name('frontend.abo.kuendigen');
 }
+
+// Stripe-Webhook (Abomodell). Ohne CSRF (siehe VerifyCsrfToken), Signatur wird im Controller geprüft.
+Route::post('/stripe/webhook', \App\Http\Controllers\StripeWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('stripe.webhook');
 
 Route::get('/workshop', WorkshopList::class)->name('frontend.workshops.list');
 Route::get('/crashkurse', CrashCourseList::class)->name('frontend.crashcourse.list');
