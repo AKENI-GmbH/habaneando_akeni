@@ -20,3 +20,6 @@ yarn-error.log
 /.branch-watch
 .DS_Store
 /docs
+
+# Tests von KI-Agenten (nicht committen)
+/tests/Agents/

@@ -63,6 +63,8 @@ Route::get('/coupon/preview', [CouponController::class, 'preview'])->name('coupo
 
 Route::get('/kurse/kursuebersicht', Courseinfo::class)->name('frontend.course.info');
 Route::get('/kurse/{course}', CoursesShow::class)->name('frontend.course.show');
+// Alte URL (z. B. noch in Google Ads) dauerhaft weiterleiten – muss vor /tanzen/{courseCategory} stehen
+Route::permanentRedirect('/tanzen/schnupperstunde', '/tanzen/probestunde');
 Route::get('/tanzen/{courseCategory}', CategoryShow::class)->name('frontend.course.category');
 Route::get('/mitgliedschaft', MembershipCreate::class)->name('frontend.memebrship.create');
 
