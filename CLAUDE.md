@@ -27,7 +27,7 @@ Diese Datei ist die verbindliche Spezifikation und das Gedächtnis zwischen den 
 
 ## Regeln
 
-- **Branch:** Arbeite auf `feature/abomodell`, nie direkt auf dem Hauptbranch.
+- **Branch:** Arbeite auf `feature/abo-flow`, nie direkt auf dem Hauptbranch.
   Vor dem Start prüfen, auf welchem Branch du bist.
 - **Commits:** Kleine Commits pro abgeschlossenem Schritt, Commit-Nachricht auf Deutsch.
   Nicht pushen, ohne dass ich es sage.
