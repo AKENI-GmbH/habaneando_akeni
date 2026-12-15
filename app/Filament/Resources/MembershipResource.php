@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\MembershipResource\Pages;
+use App\Models\Course;
 use App\Models\Membership;
 use App\Services\Abo\AboKurse;
 use Filament\Infolists;
@@ -12,6 +13,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 
 /**
  * Admin: „Club-Mitgliedschaften“ – Abomodell über Stripe (docs/01-abo.md 1.6). Nur lesen.
@@ -152,7 +154,9 @@ class MembershipResource extends Resource
                         ->state(fn (Membership $record) => $record->customer?->email ?? $record->kontakt_email),
                     Infolists\Components\TextEntry::make('kontakt_telefon')->label('Telefon')->placeholder('–'),
                     Infolists\Components\TextEntry::make('customer_id')->label('Kundenkonto')
-                        ->formatStateUsing(fn ($state) => "Kunde #{$state}")
+                        ->formatStateUsing(fn ($state, Membership $record) => trim((string) $record->customer?->full_name) ?: "Kunde #{$state}")
+                        ->color('primary')
+                        ->extraAttributes(['class' => 'underline'])
                         ->url(fn (Membership $record) => $record->customer_id ? CustomerResource::getUrl('edit', ['record' => $record->customer_id]) : null)
                         ->placeholder('wird nach der Bestätigung angelegt'),
                 ]),
@@ -160,7 +164,13 @@ class MembershipResource extends Resource
                 ->schema([
                     Infolists\Components\TextEntry::make('kurse_liste')
                         ->hiddenLabel()
-                        ->state(fn (Membership $record) => $record->kurse->map(fn ($k) => $k->name . ' – ' . AboKurse::terminLang($k))->all())
+                        // Jeder Kurs verlinkt auf seine Kursansicht mit Teilnehmerliste
+                        ->state(fn (Membership $record) => $record->kurse->map(fn (Course $k) => new HtmlString(sprintf(
+                            '<a href="%s" class="text-primary-600 underline dark:text-primary-400">%s</a> – %s',
+                            e(CourseResource::getUrl('show', ['record' => $k])),
+                            e($k->name),
+                            e(AboKurse::terminLang($k)),
+                        )))->all())
                         ->listWithLineBreaks()
                         ->bulleted(),
                 ]),
