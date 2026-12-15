@@ -12,7 +12,9 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Abomodell: Erinnerungen bei Kursende (R-32). Jede geht nur einmal raus, auch bei mehrfachem Lauf.
+        $schedule->command('abo:erinnerungen')->dailyAt('09:00')->timezone('Europe/Berlin')->withoutOverlapping()
+            ->when(fn () => (bool) config('abo.enabled'));
     }
 
     /**

@@ -106,6 +106,13 @@ class Membership extends Model
         return $query->whereIn('status', self::LAUFEND);
     }
 
+    /** Laufende Mitgliedschaften, die keinen laufenden und keinen kommenden Kurs haben. */
+    public function scopeOhneAktivenKurs(Builder $query): Builder
+    {
+        return $query->laufend()->whereDoesntHave('kurse', fn (Builder $q) => $q
+            ->where(fn (Builder $q) => $q->whereNull('courses.end_date')->orWhereDate('courses.end_date', '>=', now()->toDateString())));
+    }
+
     public function getStatusTextAttribute(): string
     {
         return self::STATUS_TEXTE[$this->status] ?? $this->status;

@@ -142,6 +142,17 @@ class StripeAbo
         ]);
     }
 
+    /** Upgrade: neuer Monatspreis ab der nächsten Abbuchung, ohne anteilige Nachberechnung. Abbuchungstag bleibt gleich. */
+    public function wechslePreis(string $subscriptionId, string $preisId): Subscription
+    {
+        $position = $this->subscription($subscriptionId)->items->data[0]->id;
+
+        return $this->client()->subscriptions->update($subscriptionId, [
+            'items' => [['id' => $position, 'price' => $preisId]],
+            'proration_behavior' => 'none',
+        ]);
+    }
+
     // ------------------------------------------------------------ abo:stripe-sync
 
     /**

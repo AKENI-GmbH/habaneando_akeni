@@ -6,6 +6,8 @@ use App\Filament\Resources\MembershipResource\Pages;
 use App\Models\Course;
 use App\Models\Membership;
 use App\Services\Abo\AboKurse;
+use App\Services\Abo\Kurswahl;
+use Carbon\Carbon;
 use Filament\Infolists;
 use Filament\Infolists\Infolist;
 use Filament\Resources\Resource;
@@ -91,8 +93,12 @@ class MembershipResource extends Resource
                     ->state(fn (Membership $record) => $record->tarif_text)
                     ->description(fn (Membership $record) => $record->preis_euro . ' / Monat'),
                 Tables\Columns\TextColumn::make('kurse')
-                    ->label('Kurse')
-                    ->state(fn (Membership $record) => $record->kurse->pluck('name')->all())
+                    ->label('Aktuelle Kurse / endet am')
+                    ->state(fn (Membership $record) => $record->kurse
+                        ->reject(fn (Course $k) => Kurswahl::status($k) === 'beendet')
+                        ->map(fn (Course $k) => $k->name . ($k->end_date ? ' · ' . Carbon::parse($k->end_date)->format('d.m.Y') : ''))
+                        ->values()->all())
+                    ->placeholder('kein aktiver Kurs')
                     ->listWithLineBreaks(),
                 Tables\Columns\TextColumn::make('status')
                     ->label('Status')
@@ -114,6 +120,10 @@ class MembershipResource extends Resource
                 Tables\Filters\SelectFilter::make('status')
                     ->label('Status')
                     ->options(Membership::STATUS_TEXTE),
+                Tables\Filters\Filter::make('ohne_aktiven_kurs')
+                    ->label('Club-Mitglieder ohne aktiven Kurs')
+                    ->toggle()
+                    ->query(fn (Builder $query) => $query->ohneAktivenKurs()),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make()->label('Ansehen'),
@@ -166,10 +176,11 @@ class MembershipResource extends Resource
                         ->hiddenLabel()
                         // Jeder Kurs verlinkt auf seine Kursansicht mit Teilnehmerliste
                         ->state(fn (Membership $record) => $record->kurse->map(fn (Course $k) => new HtmlString(sprintf(
-                            '<a href="%s" class="text-primary-600 underline dark:text-primary-400">%s</a> – %s',
+                            '<a href="%s" class="text-primary-600 underline dark:text-primary-400">%s</a> – %s · %s',
                             e(CourseResource::getUrl('show', ['record' => $k])),
                             e($k->name),
                             e(AboKurse::terminLang($k)),
+                            e(AboKurse::zeitraum($k)),
                         )))->all())
                         ->listWithLineBreaks()
                         ->bulleted(),

@@ -7,6 +7,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Widgets\WidgetConfiguration;
 use Illuminate\Database\Eloquent\Collection;
 use App\Filament\Resources\CourseResource;
+use App\Filament\Resources\MembershipResource;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Mail;
 use App\Models\CourseSubscription;
@@ -110,6 +111,18 @@ class ShowCourse extends Page implements Tables\Contracts\HasTable
                 ->url(fn(CourseSubscription $record): string => route('filament.admin.resources.customers.edit', ['record' => $record->customer->id])),
             Tables\Columns\TextColumn::make('customer.last_name')->label(__('Last name'))
                 ->url(fn(CourseSubscription $record): string => route('filament.admin.resources.customers.edit', ['record' => $record->customer->id])),
+            // Teilnehmerliste vor Kursstart (R-30): Mitglieder und Einzelbuchungen auf einen Blick
+            Tables\Columns\TextColumn::make('art')->label('Art')->badge()
+                ->state(fn(CourseSubscription $record): string => $record->membership_id
+                    ? 'Club-Mitgliedschaft ' . (new Models\Membership())->forceFill(['id' => $record->membership_id])->nummer
+                    : ($record->subscriptionType === Enum\SubscriptionTypeEnum::MEMBERSHIP->value ? 'Mitgliedschaft (alt)' : 'Einzelbuchung'))
+                ->color(fn(CourseSubscription $record): string => $record->membership_id ? 'success' : 'gray')
+                ->url(fn(CourseSubscription $record): ?string => $record->membership_id
+                    ? MembershipResource::getUrl('view', ['record' => $record->membership_id]) : null),
+            Tables\Columns\TextColumn::make('numberOfWomen')->label('Frauen'),
+            Tables\Columns\TextColumn::make('numberOfMen')->label('Männer'),
+            Tables\Columns\TextColumn::make('customer.email')->label('E-Mail')->toggleable(),
+            Tables\Columns\TextColumn::make('customer.phone')->label('Telefon')->placeholder('–')->toggleable(),
             Tables\Columns\TextColumn::make('created_at')->date('d-m-Y'),
             Tables\Columns\TextColumn::make('amount'),
             Tables\Columns\TextColumn::make('method'),
@@ -125,7 +138,9 @@ class ShowCourse extends Page implements Tables\Contracts\HasTable
                     Tables\Actions\DeleteAction::make(),
                 ]),
             ])
-            ->query(CourseSubscription::query()->where('course_id', $this->record->id))
+            ->query(CourseSubscription::query()->where('course_id', $this->record->id)
+                ->addSelect(['membership_id' => Models\MembershipCourse::select('membership_id')
+                    ->whereColumn('course_subscription_id', 'course_subscriptions.id')->limit(1)]))
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\BulkAction::make(__('Send notification'))

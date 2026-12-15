@@ -34,12 +34,15 @@ class AboKurse
     /** Ist ein Paarkurs dabei? Dann ist „Im Paarkurs tanze ich als: Frau/Mann“ Pflicht. */
     public static function enthaeltPaarkurs(iterable $kurse): bool
     {
-        return collect($kurse)->contains(fn (Course $k) => (bool) (self::karte((int) $k->subcategory_id)['paarkurs'] ?? false));
+        return collect($kurse)->contains(fn (Course $k) => (bool) (self::karte((int) $k->subcategory_id)['paarkurs']
+            ?? in_array($k->subcategory?->category?->slug, config('abo.kurswahl.paar_kategorien'), true)));
     }
 
-    public static function standardRolle(int $subcategoryId): ?string
+    /** Lady Style zählt immer als Frau, auch in Kursen, die es nur im Konto gibt. */
+    public static function standardRolle(Course $k): ?string
     {
-        return self::karte($subcategoryId)['standard_rolle'] ?? null;
+        return self::karte((int) $k->subcategory_id)['standard_rolle']
+            ?? ($k->subcategory?->category?->slug === 'lady-style' ? 'frau' : null);
     }
 
     /** @return Collection<int, Course> */
@@ -214,5 +217,26 @@ class AboKurse
             : 'Ort folgt';
 
         return self::terminText($c) . " · {$ort}";
+    }
+
+    /** "18.01.2027 bis 22.02.2027" */
+    public static function zeitraum(Course $c): string
+    {
+        return Carbon::parse($c->start_date)->format('d.m.Y') . ($c->end_date ? ' bis ' . Carbon::parse($c->end_date)->format('d.m.Y') : ' (ohne festes Ende)');
+    }
+
+    /** Hinweis in Schritt C und in der Bestätigungsmail (docs/04 B1). */
+    public static function kursendeText(iterable $kurse): ?string
+    {
+        $mitEnde = collect($kurse)->filter(fn (Course $k) => $k->end_date)->values();
+
+        if ($mitEnde->isEmpty()) {
+            return null;
+        }
+
+        $enden = $mitEnde->map(fn (Course $k) => ($mitEnde->count() > 1 ? "{$k->name} " : '') . 'bis ' . Carbon::parse($k->end_date)->format('d.m.Y'));
+
+        return ($mitEnde->count() > 1 ? 'Deine Kurse laufen: ' : 'Dein Kurs läuft ') . $enden->join(', ', ' und ')
+            . '. Danach wählst du in deinem Konto deinen nächsten Kurs – deine Club-Mitgliedschaft läuft weiter.';
     }
 }

@@ -216,6 +216,9 @@
                             <li><strong>{{ $k['name'] }}:</strong> {{ $k['termin'] }}</li>
                         @endforeach
                     </ul>
+                    @if ($eckdaten['kursende'] ?? null)
+                        <p class="mt-3 text-sm text-neutral-600">{{ $eckdaten['kursende'] }}</p>
+                    @endif
                     <p class="mt-3 text-sm text-neutral-600">
                         Im nächsten Schritt zahlst du per Karte oder Lastschrift. Die Zahlung läuft über unseren Zahlungsanbieter Stripe.
                     </p>

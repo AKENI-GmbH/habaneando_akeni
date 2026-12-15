@@ -6,6 +6,10 @@
 
     @include('emails.abo._eckdaten', ['m' => $m])
 
+    @if ($kursende = \App\Services\Abo\AboKurse::kursendeText($m->kurse))
+        <p>{{ $kursende }}</p>
+    @endif
+
     @php $ersteAmStart = $m->next_billing_at && $m->next_billing_at->isSameDay($m->start_date); @endphp
     <p>
         @if ($ersteAmStart)

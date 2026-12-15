@@ -79,6 +79,13 @@ return [
     // ersten Kurs, sonst zahlt man lange für einen Kurs, der noch nicht begonnen hat.
     'max_wochen_zwischen_starts' => 4,
 
+    // Nächsten Kurs wählen (Konto und Admin): alles außer diesen Kategorien (course_categories.slug), Jenny 15.12.2026.
+    // paar_kategorien: hier ist „Im Paarkurs tanze ich als Frau/Mann“ Pflicht, falls noch nicht angegeben.
+    'kurswahl' => [
+        'gesperrte_kategorien' => ['probestunde'],
+        'paar_kategorien' => ['salsa', 'bachata', 'rueda-de-casino', 'son-cubano'],
+    ],
+
     // Kurskarten in Schritt B. Termine kommen aus den vorhandenen Kursen dieser Unterkategorie
     // (course_subcategories.id), nur aktive Kurse mit Start ab heute.
     // paarkurs: „Im Paarkurs tanze ich als Frau/Mann“ ist Pflicht. standard_rolle: zählt immer so, egal was dort angegeben ist.

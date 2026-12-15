@@ -9,14 +9,22 @@ use App\Mail\Abo\AboKuendigungBestaetigung;
 use App\Mail\Abo\AboSchuleKuendigung;
 use App\Mail\Abo\AboSchuleNeu;
 use App\Mail\Abo\AboSchuleRueckbuchung;
+use App\Mail\Abo\AboSchuleUpgrade;
 use App\Mail\Abo\AboSchuleZahlungFehlgeschlagen;
+use App\Mail\Abo\AboUpgradeBestaetigung;
+use App\Mail\Abo\KursendeErinnerung;
+use App\Mail\Abo\KursGewaehlt;
 use App\Mail\Abo\KuendigungsanfrageKunde;
 use App\Mail\Abo\KuendigungsanfrageSchule;
+use App\Mail\Abo\SchuleKursGewaehlt;
+use App\Mail\Abo\SchuleOhneKurs;
+use App\Mail\Abo\SchuleWochenuebersicht;
 use App\Mail\Abo\WiderrufKunde;
 use App\Mail\Abo\WiderrufSchule;
 use App\Models\Course;
 use App\Models\Location;
 use App\Models\Membership;
+use App\Models\MembershipUpgrade;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Mail\Events\MessageSending;
@@ -76,7 +84,6 @@ class AboMailVorschau extends Command
 
         $this->table(['Nr.', 'Fall', 'geht im Betrieb an', 'Betreff'], $zeilen);
         $this->info(count($zeilen) . " Mails an {$adresse} geschickt." . ($lokalerSmtp ? ' Ansehen: http://localhost:8025' : ''));
-        $this->line('Folgt mit Teil B: Kurs gewählt/gewechselt, Erinnerung 14 und 3 Tage, Wochenübersicht, Mitglieder ohne aktiven Kurs.');
 
         return self::SUCCESS;
     }
@@ -104,6 +111,17 @@ class AboMailVorschau extends Command
 
         $widerruf = ['name' => $anfrage['name'], 'email' => $anfrage['email'], 'vertrag' => 'Club-Mitgliedschaft ' . $zukunft->nummer, 'eingang' => $anfrage['eingang']];
 
+        // Teil B: Kursende, nächster Kurs, Upgrade
+        $heuteTag = CarbonImmutable::today('Europe/Berlin');
+        $laufend = $this->beispiel(Membership::ACTIVE);
+        $alt = $this->kurs('Salsa A1', $heuteTag->subDays(28), '18:00:00', '19:00:00');
+        $naechster = $this->kurs('Salsa A2', $heuteTag->addDays(21), '20:00:00', '21:00:00');
+        $bachata = $this->kurs('Bachata A1', $heuteTag->addDays(16), '19:00:00', '20:00:00');
+        $vorschlaege = collect([$naechster, $bachata]);
+        $beendet = $this->kurs('Salsa A1', $heuteTag->subDays(50), '18:00:00', '19:00:00');
+        $hoch = $this->beispiel(Membership::ACTIVE, ['umfang' => 'alle', 'preis_cent' => 13900]);
+        $upgrade = new MembershipUpgrade(['von_umfang' => '2h', 'nach_umfang' => 'alle', 'von_preis_cent' => 9900, 'nach_preis_cent' => 13900, 'gilt_ab' => $hoch->next_billing_at]);
+
         return [
             ['Anmeldung eingegangen (Bestätigung dauert)', 'Kunde', new AboAnmeldungEingegangen($this->beispiel(Membership::PENDING))],
             ['Bestätigung Karte, Start später, neues Konto + Passwort festlegen', 'Kunde', new AboBestaetigung($zukunft, url('/reset-password/beispiel-token?konto=12345'))],
@@ -119,6 +137,20 @@ class AboMailVorschau extends Command
             ['Rückbuchung durch den Kunden', 'Schule', new AboSchuleRueckbuchung($heute, '99 €')],
             ['Widerruf über die Website', 'Kunde', new WiderrufKunde($widerruf)],
             ['Widerruf über die Website', 'Schule', new WiderrufSchule($widerruf)],
+            ['Nächster Kurs gewählt', 'Kunde', new KursGewaehlt($laufend, $naechster)],
+            ['Kurs getauscht', 'Kunde', new KursGewaehlt($laufend, $bachata, $naechster)],
+            ['Kurs von der Schule zugeordnet', 'Kunde', new KursGewaehlt($laufend, $naechster, null, true)],
+            ['Nächster Kurs gewählt', 'Schule', new SchuleKursGewaehlt($laufend, $naechster)],
+            ['Kurs getauscht', 'Schule', new SchuleKursGewaehlt($laufend, $bachata, $naechster)],
+            ['14 Tage vor Kursende, noch kein nächster Kurs', 'Kunde', new KursendeErinnerung($laufend, $alt, null, $vorschlaege)],
+            ['14 Tage vor Kursende, nächster Kurs schon gewählt', 'Kunde', new KursendeErinnerung($laufend, $alt, $naechster, collect())],
+            ['3 Tage vor Kursende, noch kein nächster Kurs', 'Kunde', new KursendeErinnerung($laufend, $alt, null, $vorschlaege, letzte: true)],
+            ['Montags: Kurse, die in 14 Tagen enden', 'Schule', new SchuleWochenuebersicht([['kurs' => $alt, 'mitglieder' => [
+                ['m' => $laufend, 'folgekurs' => $naechster], ['m' => $heute, 'folgekurs' => null],
+            ]]])],
+            ['7 Tage nach Kursende: Mitglieder ohne Kurs', 'Schule', new SchuleOhneKurs([['m' => $laufend, 'letzter' => $beendet]])],
+            ['Upgrade im Konto', 'Kunde', new AboUpgradeBestaetigung($hoch, $upgrade)],
+            ['Upgrade im Konto', 'Schule', new AboSchuleUpgrade($hoch, $upgrade)],
         ];
     }
 
@@ -143,18 +175,22 @@ class AboMailVorschau extends Command
             'zahlungsart' => 'card',
         ]);
 
+        return $m->setRelation('customer', null)->setRelation('kurse', $m->newCollection([
+            $this->kurs('Salsa A1', $start, '18:00:00', '19:00:00'),
+            $this->kurs('Bachata A1', $start->addDays(3), '20:00:00', '21:00:00'),
+        ]));
+    }
+
+    private function kurs(string $name, CarbonImmutable $beginn, string $von, string $bis): Course
+    {
         $ort = (new Location())->forceFill(['name' => 'Tanzstudio', 'address' => 'Brunckstraße 8', 'zip' => '67346', 'city' => 'Speyer']);
-        $kurs = fn (string $name, CarbonImmutable $beginn, string $von, string $bis) => (new Course())->forceFill([
+
+        return (new Course())->forceFill([
             'name' => $name,
             'start_date' => $beginn->toDateString(),
-            'end_date' => $beginn->addWeeks(6)->toDateString(),
+            'end_date' => $beginn->addWeeks(6)->subDays(7)->toDateString(), // sechs Termine
             'schedule_time_from' => $von,
             'schedule_time_to' => $bis,
         ])->setRelation('location', $ort);
-
-        return $m->setRelation('customer', null)->setRelation('kurse', $m->newCollection([
-            $kurs('Salsa A1', $start, '18:00:00', '19:00:00'),
-            $kurs('Bachata A1', $start->addDays(3), '20:00:00', '21:00:00'),
-        ]));
     }
 }

@@ -287,6 +287,7 @@ class AboAnmeldung extends Component
             'start' => $start->format('d.m.Y'),
             'erste_abbuchung' => AboTermine::abbuchungsStart($start) ? $start->format('d.m.Y') : 'bei Abschluss (heute)',
             'paarkurs' => AboKurse::enthaeltPaarkurs($kurse),
+            'kursende' => AboKurse::kursendeText($kurse),
             'start_in_widerrufsfrist' => AboTermine::startInWiderrufsfrist($start),
             'mindestlaufzeit_bis' => AboTermine::mindestlaufzeitEnde($start, $this->laufzeit)->format('d.m.Y'),
         ];
