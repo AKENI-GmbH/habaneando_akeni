@@ -51,6 +51,16 @@ return [
     // Gesetzliche Widerrufsfrist in Tagen ab Vertragsschluss. Beginnt der Kurs vorher, verlangen wir die ausdrückliche Zustimmung.
     'widerrufsfrist_tage' => 14,
 
+    // Anbieterdaten für Widerrufsbelehrung und Muster-Widerrufsformular. Müssen mit dem Impressum übereinstimmen
+    // (Admin → Seiten → Impressum). Ändert sich dort etwas, hier mit ändern.
+    'anbieter' => [
+        'name' => 'Salsa Tanzschule C&F eGbR',
+        'anschrift' => 'Brunckstrasse 8, 67346 Speyer',
+        'telefon' => '+49 176 2329 6739 oder +49 176 8220 1935',
+        'email' => 'info@habaneando.com',
+        'widerruf_url' => 'https://habaneando.com/vertrag-widerrufen',
+    ],
+
     // Laufzeit in Monaten => Anzeigename
     'laufzeiten' => [
         3 => '3 Monate',

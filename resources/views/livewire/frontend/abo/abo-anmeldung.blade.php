@@ -247,13 +247,23 @@
                     </label>
                     @error('agb') <p class="ml-8 mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
 
+                    {{-- wire:ignore.self: bleibt aufgeklappt, wenn Livewire den Schritt neu zeichnet --}}
+                    <details class="ml-8 mt-2" wire:ignore.self>
+                        <summary class="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-red-800 underline">Widerrufsbelehrung anzeigen</summary>
+                        <div class="mt-1 max-h-96 overflow-y-auto rounded-md bg-white p-4 text-sm leading-relaxed text-neutral-700 ring-1 ring-neutral-200 [&_a]:break-words [&_a]:text-red-800 [&_a]:underline [&_h3]:mt-5 [&_h3]:font-semibold [&_h3]:text-neutral-900 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
+                            @include('partials.widerruf.belehrung')
+                            <p><a href="{{ route('frontend.abo.widerrufsbelehrung') }}#formular" target="_blank">Zum Muster-Widerrufsformular</a></p>
+                        </div>
+                    </details>
+
                     @if ($eckdaten['start_in_widerrufsfrist'] ?? false)
                         {{-- Rechtstext: vor Livegang prüfen lassen (docs/abomodell/LIVEGANG.md) --}}
                         <label class="mt-3 flex items-start gap-3">
                             <input type="checkbox" wire:model="sofortbeginn" class="mt-1 h-5 w-5 rounded border-neutral-400 text-red-700 focus:ring-red-700">
                             <span class="text-sm text-neutral-900">
-                                Mein Kurs beginnt innerhalb der 14-tägigen Widerrufsfrist. Ich verlange ausdrücklich, dass ihr schon vorher
-                                mit der Leistung beginnt. Widerrufe ich, zahle ich die bis dahin erbrachten Leistungen anteilig.
+                                Meine Club-Mitgliedschaft beginnt innerhalb der 14-tägigen Widerrufsfrist. Ich verlange ausdrücklich, dass ihr
+                                schon vor Ablauf dieser Frist mit der Leistung beginnt. Mir ist bekannt, dass ich bei einem Widerruf die bis dahin
+                                erbrachten Leistungen anteilig bezahlen muss.
                             </span>
                         </label>
                         @error('sofortbeginn') <p class="ml-8 mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
@@ -263,8 +273,6 @@
                         Informationen zum Datenschutz findest du in unserer
                         <a href="{{ route('frontend.page', 'datenschutz') }}" target="_blank" class="underline">Datenschutzerklärung</a>.
                     </p>
-                    {{-- PLATZHALTER vor Livegang: Text liefert Katy (docs/abomodell/LIVEGANG.md) --}}
-                    <p class="mt-2 rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">[TEXT VON KATY: Widerrufsbelehrung]</p>
                 </div>
             </form>
         @endif

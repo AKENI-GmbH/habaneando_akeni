@@ -106,6 +106,17 @@ class Membership extends Model
         return $query->whereIn('status', self::LAUFEND);
     }
 
+    /** Was der Kunde im Konto sieht: laufende zuerst, sonst die zuletzt bestätigte (keine abgebrochenen Anmeldungen). */
+    public static function fuerKonto(int $kundenId): ?self
+    {
+        return self::with(['kurse.location', 'kurse.subcategory.category'])
+            ->where('customer_id', $kundenId)
+            ->where(fn (Builder $q) => $q->whereIn('status', self::LAUFEND)->orWhereNotNull('confirmed_at'))
+            ->orderByRaw("CASE WHEN status IN ('scheduled','active','rolling','cancelled','past_due') THEN 0 ELSE 1 END")
+            ->latest('id')
+            ->first();
+    }
+
     /** Laufende Mitgliedschaften, die keinen laufenden und keinen kommenden Kurs haben. */
     public function scopeOhneAktivenKurs(Builder $query): Builder
     {

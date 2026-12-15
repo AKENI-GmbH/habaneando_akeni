@@ -87,6 +87,7 @@ if (config('abo.enabled')) {
         Route::get('/vertraege-kuendigen', \App\Livewire\Frontend\Abo\AboKuendigungsformular::class)->name('frontend.abo.kuendigen');
         // Widerrufsbutton (§ 356a BGB „Vertrag widerrufen“)
         Route::get('/vertrag-widerrufen', \App\Livewire\Frontend\Abo\AboWiderrufsformular::class)->name('frontend.abo.widerruf');
+        Route::get('/widerrufsbelehrung', \App\Livewire\Frontend\Abo\Widerrufsbelehrung::class)->name('frontend.abo.widerrufsbelehrung');
     });
 }
 

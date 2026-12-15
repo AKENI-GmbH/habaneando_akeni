@@ -179,10 +179,15 @@ class FrontendTopNavigation extends Component
                 'position' => 1,
             ],
             [
+                "label" => 'Meine Club-Mitgliedschaft',
+                "link" => route('frontend.konto', ['tab' => 'mitgliedschaft']),
+                'position' => 2,
+            ],
+            [
                 "label" => 'Logout',
                 "form" => true,
                 "action" => route('frontend.logout'),
-                'position' => 2,
+                'position' => 3,
             ],
         ];
     }

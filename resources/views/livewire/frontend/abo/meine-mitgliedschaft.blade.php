@@ -10,6 +10,17 @@
             <p class="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-100" role="alert">{{ $fehler }}</p>
         @endif
 
+        @if ($m->status === 'cancelled' && $m->ends_at)
+            <p class="mt-4 rounded-lg bg-neutral-100 p-4 text-sm text-neutral-800">
+                Deine Club-Mitgliedschaft ist gekündigt. <strong>Du kannst bis {{ \App\Services\Abo\AboTermine::datum($m->ends_at) }} weiter tanzen.</strong>
+                @if ($m->next_billing_at && $m->next_billing_at->lte($m->ends_at->copy()->endOfDay()))
+                    Bis dahin buchen wir monatlich {{ $m->preis_euro }} ab, nächste Abbuchung: {{ \App\Services\Abo\AboTermine::datum($m->next_billing_at) }}. Danach wird nichts mehr abgebucht.
+                @else
+                    Es wird nichts mehr abgebucht.
+                @endif
+            </p>
+        @endif
+
         @if ($brauchtFolgekurs->isNotEmpty() && !$wahlOffen)
             <div class="mt-4 rounded-lg bg-amber-50 p-4 ring-1 ring-amber-200" role="status">
                 @foreach ($brauchtFolgekurs as $k)
@@ -172,7 +183,7 @@
         @if ($kuendigungsEnde)
             <div x-data="{ offen: false }" class="mt-4">
                 <button type="button" x-on:click="offen = true"
-                    class="min-h-11 rounded-md px-4 text-sm font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50">
+                    class="min-h-11 rounded-md px-4 text-sm font-semibold text-red-800 ring-1 ring-red-200 hover:bg-red-50">
                     Abo kündigen
                 </button>
 
@@ -186,7 +197,7 @@
                         </p>
                         <div class="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
                             <button type="button" wire:click="kuendigen" x-on:click="offen = false" wire:loading.attr="disabled"
-                                class="min-h-11 rounded-md bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-600 disabled:opacity-60">
+                                class="min-h-11 rounded-md bg-red-800 px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60">
                                 Jetzt kündigen
                             </button>
                             <button type="button" x-on:click="offen = false"
@@ -196,6 +207,14 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        @endif
+
+        @if ($widerrufBis)
+            <div class="mt-4">
+                <a href="{{ route('frontend.abo.widerruf') }}" class="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold text-neutral-700 ring-1 ring-neutral-300 hover:bg-neutral-50">Vertrag widerrufen</a>
+                <p class="mt-2 text-sm text-neutral-600">Du kannst deinen Vertrag noch bis {{ $widerrufBis }} widerrufen.
+                    <a href="{{ route('frontend.abo.widerrufsbelehrung') }}" class="text-red-800 underline">Widerrufsbelehrung</a></p>
             </div>
         @endif
 

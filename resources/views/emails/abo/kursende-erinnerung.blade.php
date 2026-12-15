@@ -18,7 +18,7 @@
                 @endforeach
             </ul>
         @endif
-        @include('emails._button', ['link' => route('frontend.konto') . '#meine-mitgliedschaft', 'text' => 'Nächsten Kurs wählen'])
+        @include('emails._button', ['link' => route('frontend.konto', ['tab' => 'mitgliedschaft']), 'text' => 'Nächsten Kurs wählen'])
         <p>Du bist unsicher, welcher Kurs passt? Schreib uns an info@habaneando.com.</p>
     @endif
     <p>Viele Grüße<br>Dein Habaneando-Team</p>

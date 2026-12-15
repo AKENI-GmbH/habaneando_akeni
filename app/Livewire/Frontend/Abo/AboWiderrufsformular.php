@@ -4,6 +4,7 @@ namespace App\Livewire\Frontend\Abo;
 
 use App\Mail\Abo\WiderrufKunde;
 use App\Mail\Abo\WiderrufSchule;
+use App\Models\Membership;
 use App\Services\Abo\AboTermine;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -31,6 +32,11 @@ class AboWiderrufsformular extends Component
         if ($kunde = auth()->guard('customer')->user()) {
             $this->name = trim($kunde->full_name);
             $this->email = (string) $kunde->email;
+
+            $m = Membership::laufend()->where('customer_id', $kunde->id)->latest('id')->first();
+            if ($m && AboTermine::kannWiderrufen($m)) {
+                $this->vertrag = "Club-Mitgliedschaft {$m->nummer}";
+            }
         }
     }
 

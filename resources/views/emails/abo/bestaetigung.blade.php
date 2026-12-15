@@ -35,9 +35,17 @@
         @include('emails._button', ['link' => $passwortLink, 'text' => 'Passwort festlegen'])
         <p class="klein">Der Link ist 60 Minuten gültig. Danach kannst du auf der Anmeldeseite „Passwort vergessen“ nutzen.</p>
     @else
-        <p><a href="{{ route('frontend.konto') }}">Zu deinem Konto</a></p>
+        <p><a href="{{ route('frontend.konto', ['tab' => 'mitgliedschaft']) }}">Zu deiner Club-Mitgliedschaft im Konto</a></p>
     @endif
 
     <p>Wir freuen uns auf dich!<br>
         Dein Habaneando-Team</p>
+
+    {{-- Pflicht: Belehrung und Formular auf dauerhaftem Datenträger (Art. 246a § 4 EGBGB, § 312f BGB) --}}
+    <div class="klein" style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #c3c3c3;">
+        <h2 style="font-size: 16px;">Widerrufsbelehrung</h2>
+        @include('partials.widerruf.belehrung')
+        <h2 style="font-size: 16px;">Muster-Widerrufsformular</h2>
+        @include('partials.widerruf.formular')
+    </div>
 @endsection

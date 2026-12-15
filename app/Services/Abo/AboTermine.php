@@ -63,6 +63,29 @@ class AboTermine
     }
 
     /**
+     * Letzter Tag der Widerrufsfrist. Der Tag des Abschlusses zählt nicht mit. Fällt das Ende auf ein Wochenende, gilt der
+     * nächste Montag (§ 193 BGB). Feiertage sind nicht berücksichtigt, der Widerruf über den Footer geht aber immer.
+     */
+    public static function widerrufsfristEnde(Membership $m): ?CarbonImmutable
+    {
+        if (!$m->confirmed_at) {
+            return null;
+        }
+
+        $ende = CarbonImmutable::instance($m->confirmed_at)->setTimezone(self::zone())->startOfDay()->addDays((int) config('abo.widerrufsfrist_tage', 14));
+
+        return $ende->isWeekend() ? $ende->next(Carbon::MONDAY) : $ende;
+    }
+
+    /** Läuft die Widerrufsfrist noch? */
+    public static function kannWiderrufen(Membership $m): bool
+    {
+        $ende = self::widerrufsfristEnde($m);
+
+        return $ende !== null && $m->istLaufend() && CarbonImmutable::now(self::zone())->toDateString() <= $ende->toDateString();
+    }
+
+    /**
      * Wann endet die Mitgliedschaft, wenn jetzt gekündigt wird?
      *
      * @return array{cancel_at: CarbonImmutable, letzter_tag: CarbonImmutable}

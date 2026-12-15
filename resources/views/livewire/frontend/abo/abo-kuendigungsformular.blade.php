@@ -15,7 +15,7 @@
         @else
             <p class="text-neutral-700">
                 Hier kannst du deine Club-Mitgliedschaft bei Habaneando kündigen. Ohne Wunschdatum gilt die Kündigung zum nächstmöglichen Zeitpunkt.
-                Hast du ein Kundenkonto? Dann kannst du auch direkt in deinem <a href="{{ route('frontend.konto') }}" class="text-red-700 underline">Konto</a>
+                Hast du ein Kundenkonto? Dann kannst du auch direkt in deinem <a href="{{ route('frontend.konto', ['tab' => 'mitgliedschaft']) }}" class="text-red-700 underline">Konto</a>
                 kündigen und siehst dort sofort dein Enddatum.
             </p>
 

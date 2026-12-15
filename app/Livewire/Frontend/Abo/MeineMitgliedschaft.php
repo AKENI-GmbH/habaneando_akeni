@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
 
 /**
- * „Meine Mitgliedschaft“ im Kundenkonto (/konto), docs/01-abo.md 1.5.
+ * „Meine Mitgliedschaft“ im Kundenkonto (/konto?tab=mitgliedschaft), docs/01-abo.md 1.5.
  * Zeigt ausschließlich Mitgliedschaften des eingeloggten Kunden – die ID kommt nie aus dem Browser.
  */
 class MeineMitgliedschaft extends Component
@@ -37,17 +37,8 @@ class MeineMitgliedschaft extends Component
     private function membership(): ?Membership
     {
         $kunde = auth()->guard('customer')->user();
-        if (!$kunde) {
-            return null;
-        }
 
-        // Laufende zuerst, sonst die zuletzt bestätigte/beendete (keine abgebrochenen Anmeldungen).
-        return Membership::with(['kurse.location', 'kurse.subcategory.category'])
-            ->where('customer_id', $kunde->id)
-            ->where(fn ($q) => $q->whereIn('status', Membership::LAUFEND)->orWhereNotNull('confirmed_at'))
-            ->orderByRaw("CASE WHEN status IN ('scheduled','active','rolling','cancelled','past_due') THEN 0 ELSE 1 END")
-            ->latest('id')
-            ->first();
+        return $kunde ? Membership::fuerKonto($kunde->id) : null;
     }
 
     // ---------------------------------------------------------------- Kurs wählen und tauschen (R-27)
@@ -151,6 +142,7 @@ class MeineMitgliedschaft extends Component
                 'zeitraum' => AboKurse::zeitraum($k),
                 'status' => Kurswahl::status($k),
             ])->all() : [],
+            'widerrufBis' => $m && AboTermine::kannWiderrufen($m) ? AboTermine::datum(AboTermine::widerrufsfristEnde($m)) : null,
             'upgrade' => $m ? Upgrade::angebot($m) : null,
         ] + $this->wahlDaten($m) + [
             'kuendigungsEnde' => $m && $m->kannGekuendigtWerden() ? AboTermine::datum(AboTermine::kuendigungsTermin($m)['letzter_tag']) : null,

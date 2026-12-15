@@ -14,6 +14,8 @@
         @else
             <p class="text-neutral-700">Hier kannst du einen online geschlossenen Vertrag innerhalb der Widerrufsfrist widerrufen. Einen Grund musst du nicht nennen.
                 Möchtest du deine Club-Mitgliedschaft später beenden, nutze bitte <a href="{{ route('frontend.abo.kuendigen') }}" class="text-red-600 underline">Verträge hier kündigen</a>.</p>
+            <p class="mt-3 text-neutral-700">Alle Einzelheiten stehen in der <a href="{{ route('frontend.abo.widerrufsbelehrung') }}" class="text-red-800 underline">Widerrufsbelehrung</a>.
+                Du kannst auch per Post oder E-Mail widerrufen: {{ config('abo.anbieter.name') }}, {{ config('abo.anbieter.anschrift') }}, {{ config('abo.anbieter.email') }}.</p>
 
             @error('formular')
                 <p class="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-100" role="alert">{{ $message }}</p>

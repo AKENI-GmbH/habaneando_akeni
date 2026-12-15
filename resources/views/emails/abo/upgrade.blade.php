@@ -10,6 +10,6 @@
         <li><strong>Mindestlaufzeit:</strong> bleibt bis {{ \App\Services\Abo\AboTermine::datum($m->min_term_end) }}</li>
     </ul>
     <p>Für den laufenden Monat wird nichts nachberechnet.</p>
-    @include('emails._button', ['link' => route('frontend.konto') . '#meine-mitgliedschaft', 'text' => 'Kurs wählen'])
+    @include('emails._button', ['link' => route('frontend.konto', ['tab' => 'mitgliedschaft']), 'text' => 'Kurs wählen'])
     <p>Viele Grüße<br>Dein Habaneando-Team</p>
 @endsection

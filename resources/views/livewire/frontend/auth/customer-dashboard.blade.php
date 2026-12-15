@@ -1,81 +1,107 @@
 <div>
-    <x-hero :title="$page->name" :header="$page->header" />
-
-    <x-container>
-        <div>
-            <div class="sm:hidden">
-                <label for="tabs" class="sr-only">Select a tab</label>
-                <!-- Use an "onChange" listener to redirect the user to the selected tab URL. -->
-                <select id="tabs" name="tabs"
-                    class="block w-full rounded-md border-neutral-300 focus:border-indigo-500 focus:ring-indigo-500"
-                    wire:model="activeTab">
-                    <option value="my-account">My Account</option>
-                    <option value="company">Company</option>
-                    <option value="team-members">Team Members</option>
-                    <option value="billing">Billing</option>
-                </select>
-            </div>
-            <div class="hidden sm:block">
-                <nav class="flex space-x-4" aria-label="Tabs">
-                    <!-- Current: "bg-red-500 text-neutral-100", Default: "text-neutral-500 hover:text-neutral-700" -->
-                    <a href="#"
-                        class="rounded-md px-3 py-2 text-sm font-medium {{ $activeTab === 'my-account' ? 'bg-red-500 text-neutral-100' : 'text-neutral-500 hover:text-neutral-700' }}"
-                        wire:click.prevent="setActiveTab('my-account')">Mein Konto</a>
-                    <a href="#"
-                        class="rounded-md px-3 py-2 text-sm font-medium {{ $activeTab === 'membership' ? 'bg-red-500 text-neutral-100' : 'text-neutral-500 hover:text-neutral-700' }}"
-                        wire:click.prevent="setActiveTab('membership')">Meine Clubmitgliedschaft</a>
-                </nav>
-            </div>
+    {{-- Flacher Kopf wie auf den Abo-Seiten statt der hohen leeren Fläche --}}
+    <div style="background: radial-gradient(circle at 70% 40%, #b50314, #270001);">
+        <div class="mx-auto max-w-7xl px-4 pb-8 pt-24 sm:px-6 lg:px-8 lg:pt-32">
+            <h1 class="text-3xl font-bold leading-tight text-white drop-shadow sm:text-5xl">{{ $page->name }}</h1>
         </div>
+    </div>
 
-        <div class="mt-6">
-            @if ($activeTab === 'my-account')
+    <div class="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
+        <nav class="flex flex-wrap gap-2" aria-label="Konto">
+            @foreach (['konto' => ['Mein Konto', route('frontend.konto')], 'mitgliedschaft' => ['Meine Club-Mitgliedschaft', route('frontend.konto', ['tab' => 'mitgliedschaft'])]] as $tab => [$label, $link])
+                <a href="{{ $link }}" @if ($activeTab === $tab) aria-current="page" @endif @class([
+                    'inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold',
+                    'bg-red-800 text-white' => $activeTab === $tab,
+                    'text-neutral-700 ring-1 ring-neutral-300 hover:bg-neutral-50' => $activeTab !== $tab,
+                ])>{{ $label }}</a>
+            @endforeach
+        </nav>
+
+        @if ($activeTab === 'konto')
+            <div class="mt-8 max-w-4xl space-y-10">
+                <h2 class="text-xl font-bold text-neutral-900 sm:text-2xl">Willkommen in deinem Habaneando-Konto, {{ trim($kunde->first_name) }}</h2>
+
+                @if ($neu)
+                    <a href="{{ route('frontend.konto', ['tab' => 'mitgliedschaft']) }}" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-lg bg-red-50 p-4 text-neutral-900 ring-1 ring-red-100 hover:ring-red-800">
+                        <span><strong>Club-Mitgliedschaft {{ $neu->nummer }}</strong> ·
+                            {{ $neu->status === 'cancelled' && $neu->ends_at ? 'gekündigt zum ' . \App\Services\Abo\AboTermine::datum($neu->ends_at) : $neu->status_text }}</span>
+                        <span class="font-semibold text-red-800">Details →</span>
+                    </a>
+                @endif
+
+                <section aria-labelledby="meine-buchungen">
+                    <h3 id="meine-buchungen" class="text-lg font-bold text-neutral-900">Meine Buchungen</h3>
+                    @if ($kommende->isEmpty())
+                        <p class="mt-3 text-sm text-neutral-700">Du hast gerade keine laufenden oder kommenden Buchungen.
+                            @if ($neu) Die Kurse deiner Club-Mitgliedschaft findest du unter „Meine Club-Mitgliedschaft“. @endif</p>
+                    @else
+                        @include('livewire.frontend.auth._buchungen', ['buchungen' => $kommende])
+                    @endif
+                    @if ($fruehere->isNotEmpty())
+                        <details class="mt-3">
+                            <summary class="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-red-800">Frühere Buchungen ({{ $fruehere->count() }})</summary>
+                            @include('livewire.frontend.auth._buchungen', ['buchungen' => $fruehere])
+                        </details>
+                    @endif
+                </section>
+
+                <section aria-labelledby="meine-daten">
+                    <h3 id="meine-daten" class="text-lg font-bold text-neutral-900">Meine Daten</h3>
+                    <dl class="mt-3 divide-y divide-neutral-100 border-y border-neutral-100 text-sm">
+                        @foreach (array_filter([
+                            'Name' => trim($kunde->full_name),
+                            'E-Mail-Adresse' => $kunde->email,
+                            'Telefon' => $kunde->phone,
+                            'Geburtstag' => $kunde->birthday ? \Carbon\Carbon::parse($kunde->birthday)->format('d.m.Y') : null,
+                            'Anschrift' => trim(implode(', ', array_filter([$kunde->address, $kunde->address_aux, trim("{$kunde->zip} {$kunde->city}")]))),
+                        ]) as $label => $wert)
+                            <div class="py-3 sm:grid sm:grid-cols-3 sm:gap-4">
+                                <dt class="font-medium text-neutral-900">{{ $label }}</dt>
+                                <dd class="mt-1 break-words text-neutral-700 sm:col-span-2 sm:mt-0">{{ $wert }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    <p class="mb-4 mt-3 text-sm text-neutral-600">Etwas stimmt nicht mehr? Schreib uns an <a href="mailto:info@habaneando.com" class="text-red-800 underline">info@habaneando.com</a>, wir ändern es für dich.</p>
+                    <livewire:frontend.auth.passwort-aendern />
+                </section>
+            </div>
+        @else
+            <div class="mt-8">
                 {{-- Abomodell (docs/01-abo.md 1.5): neue Mitgliedschaft, nur mit ABO_FLOW_ENABLED --}}
                 @if (config('abo.enabled'))
                     <livewire:frontend.abo.meine-mitgliedschaft />
                 @endif
-                <div>Willkommen in Ihrem Habaneando-Konto</div>
-            @elseif ($activeTab === 'membership')
-                @if ($membership)
-                    <div>
 
-                        <div class="mb-2">
-                            <h2 class="font-bold text-base sm:text-xl">Details zur Mitgliedschaft</h2>
-                        </div>
-
-                        <div class="mt-6 border-t border-neutral-100 mb-10">
-                            <dl class="divide-y divide-neutral-100">
-                                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                                    <dt class="text-sm font-medium leading-6 text-neutral-900">Mitgliedschaft</dt>
-                                    <dd class="mt-1 text-sm leading-6 text-neutral-700 sm:col-span-2 sm:mt-0">
-                                        {{ $membership->clubRate->name }}, {{ $membership->clubRate->category->name }}
-                                        Vertrag</dd>
+                @foreach ($alt as $a)
+                    <section class="mb-10">
+                        <h2 class="text-base font-bold text-neutral-900 sm:text-xl">Bisherige Mitgliedschaft</h2>
+                        <dl class="mt-4 divide-y divide-neutral-100 border-y border-neutral-100 text-sm">
+                            @foreach (array_filter([
+                                'Tarif' => collect([$a->clubRate?->name, $a->clubRate?->category?->name])->filter()->implode(', '),
+                                'Preis' => $a->price . ' / Monat',
+                                'Mitgliedsnummer' => $a->membership_id,
+                                'Status' => ['Active' => 'Aktiv', 'Paused' => 'Pausiert', 'Pending' => 'In Bearbeitung', 'Expired' => 'Beendet'][$a->status] ?? null,
+                            ]) as $label => $wert)
+                                <div class="py-3 sm:grid sm:grid-cols-3 sm:gap-4">
+                                    <dt class="font-medium text-neutral-900">{{ $label }}</dt>
+                                    <dd class="mt-1 text-neutral-700 sm:col-span-2 sm:mt-0">{{ $wert }}</dd>
                                 </div>
-                                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                                    <dt class="text-sm font-medium leading-6 text-neutral-900">Preis</dt>
-                                    <dd class="mt-1 text-sm leading-6 text-neutral-700 sm:col-span-2 sm:mt-0">
-                                        {{ $membership->amount }}, € / Monatlich</dd>
-                                </div>
+                            @endforeach
+                        </dl>
+                        <p class="mt-3 text-sm text-neutral-600">Fragen dazu oder etwas ändern? Schreib uns an <a href="mailto:info@habaneando.com" class="text-red-800 underline">info@habaneando.com</a>.</p>
+                    </section>
+                @endforeach
 
-
-                                {{-- @if ($rate->description)
-                            <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                                <dt class="text-sm font-medium leading-6 text-neutral-900">Beschreibung</dt>
-                                <dd class="mt-1 text-sm leading-6 text-neutral-700 sm:col-span-2 sm:mt-0">
-                                    {{ $rate->description }}</dd>
-                            </div>
-                        @endif --}}
-                            </dl>
-                        </div>
+                @if (!$neu && $alt->isEmpty())
+                    <div class="max-w-2xl rounded-lg border border-neutral-200 bg-white p-6">
+                        <h2 class="text-xl font-bold text-neutral-900">Du hast noch keine Club-Mitgliedschaft</h2>
+                        <p class="mt-2 text-neutral-700">Als Clubmitglied tanzt du jede Woche mit uns und zahlst einen festen Monatsbeitrag.</p>
+                        <a href="{{ $anmeldungOffen ? route('frontend.abo.anmeldung') : route('frontend.memebrship.create') }}"
+                            class="mt-5 inline-flex min-h-12 items-center rounded-lg bg-red-800 px-6 font-semibold text-white hover:bg-red-700">
+                            {{ $anmeldungOffen ? 'Jetzt Mitglied werden' : 'Mehr zur Club-Mitgliedschaft' }}</a>
                     </div>
-                @else
-                    <div>Sie haben noch keine aktive Mitgliedschaft</div>
                 @endif
-                {{-- @elseif ($activeTab === 'team-members')
-                <div>Team Members Content</div>
-            @elseif ($activeTab === 'billing')
-                <div>Billing Content</div> --}}
-            @endif
-        </div>
-    </x-container>
+            </div>
+        @endif
+    </div>
 </div>
