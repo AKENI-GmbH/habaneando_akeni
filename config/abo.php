@@ -81,7 +81,7 @@ return [
 
     // Kurskarten in Schritt B. Termine kommen aus den vorhandenen Kursen dieser Unterkategorie
     // (course_subcategories.id), nur aktive Kurse mit Start ab heute.
-    // paarkurs: „Ich tanze als Frau/Mann“ ist Pflicht. standard_rolle: so zählt der Kursplatz ohne diese Angabe.
+    // paarkurs: „Im Paarkurs tanze ich als Frau/Mann“ ist Pflicht. standard_rolle: zählt immer so, egal was dort angegeben ist.
     'kurse' => [
         ['titel' => 'Salsa · Anfänger', 'kurz' => 'Salsa', 'subcategory_id' => 1, 'kategorie_slug' => 'salsa', 'paarkurs' => true],
         ['titel' => 'Bachata · Anfänger', 'kurz' => 'Bachata', 'subcategory_id' => 3, 'kategorie_slug' => 'bachata', 'paarkurs' => true],

@@ -141,7 +141,7 @@ class MembershipResource extends Resource
                     Infolists\Components\TextEntry::make('ends_at')->label('Endet am')->date('d.m.Y')->placeholder('–'),
                     Infolists\Components\TextEntry::make('cancel_requested_at')->label('Gekündigt am')->dateTime('d.m.Y H:i')->placeholder('–'),
                     Infolists\Components\TextEntry::make('zahlungsart_text')->label('Zahlungsart')->placeholder('–'),
-                    Infolists\Components\TextEntry::make('tanzrolle')->label('Tanzt als')->formatStateUsing(fn (string $state) => ucfirst($state))->placeholder('–'),
+                    Infolists\Components\TextEntry::make('tanzrolle')->label('Tanzt im Paarkurs als')->formatStateUsing(fn (string $state) => ucfirst($state))->placeholder('–'),
                     Infolists\Components\TextEntry::make('confirmed_at')->label('Bestätigt (Stripe)')->dateTime('d.m.Y H:i')->placeholder('noch nicht'),
                     Infolists\Components\TextEntry::make('created_at')->label('Angemeldet am')->dateTime('d.m.Y H:i'),
                 ]),

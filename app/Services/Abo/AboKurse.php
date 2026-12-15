@@ -30,7 +30,7 @@ class AboKurse
         return collect(config('abo.kurse'))->firstWhere('subcategory_id', $subcategoryId);
     }
 
-    /** Ist ein Paarkurs dabei? Dann ist „Ich tanze als: Frau/Mann“ Pflicht. */
+    /** Ist ein Paarkurs dabei? Dann ist „Im Paarkurs tanze ich als: Frau/Mann“ Pflicht. */
     public static function enthaeltPaarkurs(iterable $kurse): bool
     {
         return collect($kurse)->contains(fn (Course $k) => (bool) (self::karte((int) $k->subcategory_id)['paarkurs'] ?? false));

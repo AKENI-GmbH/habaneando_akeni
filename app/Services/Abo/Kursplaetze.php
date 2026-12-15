@@ -23,7 +23,8 @@ class Kursplaetze
     {
         $m->membershipCourses()->whereNull('removed_at')->whereNull('course_subscription_id')->with('course')->get()
             ->each(function (MembershipCourse $mk) use ($m) {
-                $rolle = $m->tanzrolle ?? AboKurse::standardRolle((int) $mk->course->subcategory_id);
+                // Die Angabe Frau/Mann gilt nur für Paarkurse; Lady Style zählt immer als Frau (Jenny 15.12.2026).
+                $rolle = AboKurse::standardRolle((int) $mk->course->subcategory_id) ?? $m->tanzrolle;
 
                 $zeile = CourseSubscription::create([
                     'customer_id' => $m->customer_id,

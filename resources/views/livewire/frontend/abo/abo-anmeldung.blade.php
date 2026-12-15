@@ -194,7 +194,7 @@
                         </div>
                         @if ($eckdaten['paarkurs'] ?? false)
                             <div class="sm:col-span-2" role="radiogroup" aria-labelledby="tanzrolle-titel">
-                                <p id="tanzrolle-titel" class="text-sm text-neutral-600">Ich tanze als</p>
+                                <p id="tanzrolle-titel" class="text-sm text-neutral-600">Im Paarkurs tanze ich als</p>
                                 <div class="mt-1 flex gap-3">
                                     @foreach (['frau' => 'Frau', 'mann' => 'Mann'] as $wert => $label)
                                         <label class="flex min-h-12 flex-1 cursor-pointer items-center gap-3 rounded-md px-4 ring-1 ring-inset ring-neutral-300 has-[:checked]:bg-red-50 has-[:checked]:ring-red-700 sm:flex-none">
