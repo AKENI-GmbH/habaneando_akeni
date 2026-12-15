@@ -62,8 +62,15 @@
                 <p class="mt-3 text-sm text-neutral-600">Dein Start: <strong>{{ $start }}</strong></p>
             </div>
 
+            @guest('customer')
+                <p class="mt-6 text-sm text-neutral-700">
+                    <strong>Neu bei uns?</strong> Leg zuerst dein Passwort fest. Den Link dazu findest du in deiner Bestätigungsmail.
+                    Danach kannst du dich in deinem Konto einloggen.
+                </p>
+            @endguest
+
             <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-                <a href="{{ route('frontend.konto') }}" class="flex min-h-12 flex-1 items-center justify-center rounded-lg bg-red-700 px-6 text-lg font-semibold text-white hover:bg-red-600">Zu meinem Konto</a>
+                <a href="{{ route('frontend.konto') }}" class="flex min-h-12 flex-1 items-center justify-center rounded-lg bg-red-700 px-6 text-lg font-semibold text-white hover:bg-red-600">@auth('customer') Zu meinem Konto @else Zum Login @endauth</a>
                 <a href="{{ route('frontend.home') }}" class="flex min-h-12 flex-1 items-center justify-center rounded-lg bg-white px-6 text-lg font-semibold text-neutral-900 ring-1 ring-neutral-300 hover:bg-neutral-50">Zur Startseite</a>
             </div>
         @endif

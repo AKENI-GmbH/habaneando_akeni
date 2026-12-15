@@ -18,7 +18,8 @@ class EnsureCustomerIsAuthenticated
     {
 
         if (!Auth::guard('customer')->check()) {
-            return redirect(route('frontend.konto'));
+            // Zum Login; danach geht es automatisch zur gewünschten Seite weiter
+            return redirect()->guest(route('frontend.login'));
         }
 
         return $next($request);
