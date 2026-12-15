@@ -16,7 +16,7 @@ class AboSchuleNeu extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Neue Mitgliedschaft: ' . $this->m->kontakt_name . ' (' . $this->m->nummer . ')');
+        return new Envelope(subject: 'Neue Club-Mitgliedschaft: ' . $this->m->kontakt_name . ' (' . $this->m->nummer . ')');
     }
 
     public function content(): Content

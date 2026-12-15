@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Admin: „Mitgliedschaften (neu)“ – Abomodell über Stripe (docs/01-abo.md 1.6). Nur lesen.
+ * Admin: „Club-Mitgliedschaften“ – Abomodell über Stripe (docs/01-abo.md 1.6). Nur lesen.
  * Die alten Club-Mitgliedschaften (club_members) bleiben unverändert beim Kunden.
  */
 class MembershipResource extends Resource
@@ -25,11 +25,11 @@ class MembershipResource extends Resource
 
     protected static ?string $navigationGroup = 'Habaneando';
 
-    protected static ?string $navigationLabel = 'Mitgliedschaften (neu)';
+    protected static ?string $navigationLabel = 'Club-Mitgliedschaften';
 
-    protected static ?string $modelLabel = 'Mitgliedschaft';
+    protected static ?string $modelLabel = 'Club-Mitgliedschaft';
 
-    protected static ?string $pluralModelLabel = 'Mitgliedschaften (neu)';
+    protected static ?string $pluralModelLabel = 'Club-Mitgliedschaften';
 
     protected static ?int $navigationSort = 4;
 
@@ -114,7 +114,7 @@ class MembershipResource extends Resource
                     ->options(Membership::STATUS_TEXTE),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
+                Tables\Actions\ViewAction::make()->label('Ansehen'),
             ])
             ->bulkActions([]);
     }
@@ -122,7 +122,7 @@ class MembershipResource extends Resource
     public static function infolist(Infolist $infolist): Infolist
     {
         return $infolist->schema([
-            Infolists\Components\Section::make('Mitgliedschaft')
+            Infolists\Components\Section::make('Club-Mitgliedschaft')
                 ->columns(3)
                 ->schema([
                     Infolists\Components\TextEntry::make('nummer')->label('Mitgliedsnummer'),
@@ -138,6 +138,8 @@ class MembershipResource extends Resource
                     Infolists\Components\TextEntry::make('next_billing_at')->label('Nächste Abbuchung')->date('d.m.Y')->placeholder('–'),
                     Infolists\Components\TextEntry::make('ends_at')->label('Endet am')->date('d.m.Y')->placeholder('–'),
                     Infolists\Components\TextEntry::make('cancel_requested_at')->label('Gekündigt am')->dateTime('d.m.Y H:i')->placeholder('–'),
+                    Infolists\Components\TextEntry::make('zahlungsart_text')->label('Zahlungsart')->placeholder('–'),
+                    Infolists\Components\TextEntry::make('tanzrolle')->label('Tanzt als')->formatStateUsing(fn (string $state) => ucfirst($state))->placeholder('–'),
                     Infolists\Components\TextEntry::make('confirmed_at')->label('Bestätigt (Stripe)')->dateTime('d.m.Y H:i')->placeholder('noch nicht'),
                     Infolists\Components\TextEntry::make('created_at')->label('Angemeldet am')->dateTime('d.m.Y H:i'),
                 ]),

@@ -16,7 +16,7 @@ class AboKuendigungBestaetigung extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Deine Kündigung ist eingegangen – Mitgliedschaft ' . $this->m->nummer);
+        return new Envelope(subject: 'Deine Kündigung ist eingegangen – Club-Mitgliedschaft ' . $this->m->nummer);
     }
 
     public function content(): Content

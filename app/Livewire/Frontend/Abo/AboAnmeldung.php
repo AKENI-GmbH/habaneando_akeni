@@ -44,7 +44,13 @@ class AboAnmeldung extends Component
 
     public string $telefon = '';
 
+    /** "frau" | "mann" – Pflicht, sobald ein Paarkurs gewählt ist (zählt in der Kursansicht). */
+    public string $tanzrolle = '';
+
     public bool $agb = false;
+
+    /** Zustimmung zum Beginn vor Ablauf der Widerrufsfrist (nur nötig, wenn der Kurs vorher startet). */
+    public bool $sofortbeginn = false;
 
     /** E-Mail gehört zu einem bestehenden Konto → Login-Hinweis zeigen. */
     public bool $kontoVorhanden = false;
@@ -238,10 +244,15 @@ class AboAnmeldung extends Component
             ->all();
     }
 
+    private function gewaehlteModelle(): \Illuminate\Support\Collection
+    {
+        return Course::whereIn('id', array_filter($this->auswahl))->get();
+    }
+
     /** Startdatum, erste Abbuchung, Mindestlaufzeit – für die Hinweisbox in Schritt C. */
     public function eckdaten(): ?array
     {
-        $kurse = Course::whereIn('id', array_filter($this->auswahl))->get();
+        $kurse = $this->gewaehlteModelle();
         if ($kurse->isEmpty()) {
             return null;
         }
@@ -250,7 +261,9 @@ class AboAnmeldung extends Component
 
         return [
             'start' => $start->format('d.m.Y'),
-            'erste_abbuchung' => AboTermine::trialEnde($start) ? $start->format('d.m.Y') : 'bei Abschluss (heute)',
+            'erste_abbuchung' => AboTermine::abbuchungsStart($start) ? $start->format('d.m.Y') : 'bei Abschluss (heute)',
+            'paarkurs' => AboKurse::enthaeltPaarkurs($kurse),
+            'start_in_widerrufsfrist' => AboTermine::startInWiderrufsfrist($start),
             'mindestlaufzeit_bis' => AboTermine::mindestlaufzeitEnde($start, $this->laufzeit)->format('d.m.Y'),
         ];
     }
@@ -325,16 +338,22 @@ class AboAnmeldung extends Component
             $this->email = (string) $kunde->email; // eingeloggt: immer die Konto-Adresse
         }
 
+        $eckdaten = $this->eckdaten();
+
         $this->validate([
             'name' => 'required|string|max:120',
             'email' => 'required|email|max:190',
             'telefon' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()\/\-]*$/'],
+            'tanzrolle' => ($eckdaten['paarkurs'] ?? false) ? 'required|in:frau,mann' : 'nullable|in:frau,mann',
             'agb' => 'accepted',
+            'sofortbeginn' => ($eckdaten['start_in_widerrufsfrist'] ?? false) ? 'accepted' : 'boolean',
         ], [
             'name.required' => 'Bitte gib deinen Namen ein.',
             'email.required' => 'Bitte gib deine E-Mail-Adresse ein.',
             'email.email' => 'Bitte gib eine gültige E-Mail-Adresse ein.',
             'telefon.regex' => 'Bitte gib eine gültige Telefonnummer ein.',
+            'tanzrolle.*' => 'Bitte wähle, ob du als Frau oder als Mann tanzt.',
+            'sofortbeginn.accepted' => 'Bitte stimme zu, damit du vor Ablauf der Widerrufsfrist starten kannst.',
             'agb.accepted' => 'Bitte bestätige, dass du die AGB gelesen hast.',
         ]);
 
@@ -355,7 +374,7 @@ class AboAnmeldung extends Component
                 $this->laufzeit,
                 $this->umfang,
                 $this->auswahl,
-                ['name' => $this->name, 'email' => $this->email, 'telefon' => $this->telefon ?: null],
+                ['name' => $this->name, 'email' => $this->email, 'telefon' => $this->telefon ?: null, 'tanzrolle' => $this->tanzrolle ?: null, 'sofortbeginn' => $this->sofortbeginn],
                 $kunde,
             );
         } catch (AboKontoVorhanden $e) {
@@ -396,6 +415,7 @@ class AboAnmeldung extends Component
         $this->name = (string) ($e['name'] ?? '');
         $this->email = (string) ($e['email'] ?? '');
         $this->telefon = (string) ($e['telefon'] ?? '');
+        $this->tanzrolle = in_array($e['tanzrolle'] ?? '', ['frau', 'mann'], true) ? $e['tanzrolle'] : '';
         if (in_array($e['schritt'] ?? 'A', ['A', 'B', 'C'], true)) {
             $this->schritt = $e['schritt'];
         }
@@ -413,6 +433,7 @@ class AboAnmeldung extends Component
             'name' => $this->name,
             'email' => $this->email,
             'telefon' => $this->telefon,
+            'tanzrolle' => $this->tanzrolle,
             'schritt' => $this->schritt,
         ]);
     }

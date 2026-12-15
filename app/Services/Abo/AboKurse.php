@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * Wählbar: Kurs gehört zu einer der Unterkategorien aus config('abo.kurse'), ist aktiv (status),
  * beginnt heute oder später und ist nicht voll.
  * „Voll“ = bestehende Logik Course::is_sold_out (Häkchen „ausverkauft“ bzw. Einzelbuchungen ≥ max_participants)
- * ODER Einzelbuchungen + laufende/offene Abo-Mitgliedschaften ≥ max_participants.
+ * ODER Teilnehmerliste (inkl. bestätigter Mitglieder) + gerade laufende Anmeldungen ≥ max_participants.
  * Course::is_full selbst wird nicht verändert (gemeinsamer Buchungscode).
  */
 class AboKurse
@@ -23,6 +23,22 @@ class AboKurse
     public static function unterkategorien(): array
     {
         return array_map(fn ($k) => (int) $k['subcategory_id'], config('abo.kurse'));
+    }
+
+    private static function karte(int $subcategoryId): ?array
+    {
+        return collect(config('abo.kurse'))->firstWhere('subcategory_id', $subcategoryId);
+    }
+
+    /** Ist ein Paarkurs dabei? Dann ist „Ich tanze als: Frau/Mann“ Pflicht. */
+    public static function enthaeltPaarkurs(iterable $kurse): bool
+    {
+        return collect($kurse)->contains(fn (Course $k) => (bool) (self::karte((int) $k->subcategory_id)['paarkurs'] ?? false));
+    }
+
+    public static function standardRolle(int $subcategoryId): ?string
+    {
+        return self::karte($subcategoryId)['standard_rolle'] ?? null;
     }
 
     /** @return Collection<int, Course> */
@@ -53,14 +69,18 @@ class AboKurse
         return $kurs->subscriptions()->count() + self::aboTeilnehmer($kurs->id) >= $kurs->max_participants;
     }
 
-    /** Anzahl Mitglieder, die diesen Kurs gewählt haben (laufend oder gerade in der Anmeldung). */
+    /**
+     * Plätze, die gerade jemand in der Anmeldung hat. Bestätigte Mitglieder stehen schon in course_subscriptions.
+     * Abgebrochene Anmeldungen geben den Platz nach 2 Stunden frei (die Stripe-Seite läuft nach 60 Minuten ab).
+     */
     public static function aboTeilnehmer(int $courseId): int
     {
         return DB::table('membership_courses')
             ->join('memberships', 'memberships.id', '=', 'membership_courses.membership_id')
             ->where('membership_courses.course_id', $courseId)
             ->whereNull('membership_courses.removed_at')
-            ->whereIn('memberships.status', array_merge(Membership::LAUFEND, [Membership::PENDING]))
+            ->where('memberships.status', Membership::PENDING)
+            ->where('memberships.updated_at', '>=', now()->subHours(2))
             ->count();
     }
 
@@ -108,22 +128,33 @@ class AboKurse
         return $kurse->sortBy('start_date')->values();
     }
 
-    /** z. B. "Fr 20–21 Uhr · ab 09.01." */
+    /**
+     * Einheitliche Anzeige eines Kurstermins in Strecke, Mails, Konto und Admin: "Mo, 18.01.2027 · 18-19 Uhr".
+     * Der Wochentag kommt aus dem Datum, damit beides immer zusammenpasst.
+     */
     public static function terminText(Course $c): string
     {
-        $start = Carbon::parse($c->start_date)->format('d.m.');
+        $start = Carbon::parse($c->start_date);
+        $tag = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][$start->dayOfWeek];
 
-        return "{$c->day_abbreviation} {$c->schedule_time_from}–{$c->schedule_time_to} Uhr · ab {$start}";
+        return "{$tag}, {$start->format('d.m.Y')} · " . self::uhrzeit($c, 'schedule_time_from') . '-' . self::uhrzeit($c, 'schedule_time_to') . ' Uhr';
     }
 
-    /** z. B. "Freitag, 20–21 Uhr, ab 09.01.2027, Studio, Brunckstraße 8, 67346 Speyer" (für Mails/Konto) */
+    /** Wie terminText, mit Ort: "Mo, 18.01.2027 · 18-19 Uhr · Studio, Brunckstraße 8, 67346 Speyer" (Mails, Konto, Admin). */
     public static function terminLang(Course $c): string
     {
         $ort = $c->location
             ? trim("{$c->location->name}, {$c->location->address}, {$c->location->zip} {$c->location->city}", ', ')
             : 'Ort folgt';
 
-        return "{$c->schedule_day}, {$c->schedule_time_from}–{$c->schedule_time_to} Uhr, ab "
-            . Carbon::parse($c->start_date)->format('d.m.Y') . " · {$ort}";
+        return self::terminText($c) . " · {$ort}";
+    }
+
+    /** "18" bzw. "18:30". Liest den Rohwert, weil das Kurs-Modell die Minuten abschneidet. */
+    private static function uhrzeit(Course $c, string $feld): string
+    {
+        $zeit = Carbon::parse($c->getAttributes()[$feld]);
+
+        return $zeit->format($zeit->minute === 0 ? 'G' : 'G:i');
     }
 }

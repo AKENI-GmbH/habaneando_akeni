@@ -16,7 +16,7 @@ class AboBestaetigung extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Willkommen im Habaneando Club – deine Mitgliedschaft ' . $this->m->nummer);
+        return new Envelope(subject: 'Willkommen im Habaneando Club – deine Club-Mitgliedschaft ' . $this->m->nummer);
     }
 
     public function content(): Content

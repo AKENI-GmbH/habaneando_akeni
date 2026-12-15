@@ -41,13 +41,13 @@ class MeineMitgliedschaft extends Component
         $m = $this->membership();
 
         if (!$m || !$m->kannGekuendigtWerden()) {
-            $this->fehler = 'Diese Mitgliedschaft kann nicht online gekündigt werden. Bitte schreib uns an info@habaneando.com.';
+            $this->fehler = 'Diese Club-Mitgliedschaft kann nicht online gekündigt werden. Bitte schreib uns an info@habaneando.com.';
             return;
         }
 
         try {
             $m = $mitgliedschaften->kuendigen($m);
-            $this->meldung = 'Deine Kündigung ist eingegangen. Deine Mitgliedschaft endet am ' . AboTermine::datum($m->ends_at) . '. Eine Bestätigung haben wir dir per E-Mail geschickt.';
+            $this->meldung = 'Deine Kündigung ist eingegangen. Deine Club-Mitgliedschaft endet am ' . AboTermine::datum($m->ends_at) . '. Eine Bestätigung haben wir dir per E-Mail geschickt.';
         } catch (AboFehler $e) {
             $this->fehler = $e->getMessage();
         }

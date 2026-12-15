@@ -69,16 +69,23 @@ Route::get('/tanzen/{courseCategory}', CategoryShow::class)->name('frontend.cour
 Route::get('/mitgliedschaft', MembershipCreate::class)->name('frontend.memebrship.create');
 
 // Abomodell: Anmelde-Flow, nur mit ABO_FLOW_ENABLED=true erreichbar (config/abo.php, docs/01-abo.md)
+// abo.testphase: Passwort + noindex, solange ABO_TESTPHASE=true · abo.bereit: freundliche Meldung, wenn Abo-Stripe-Keys fehlen
 if (config('abo.enabled')) {
-    Route::get('/anmeldung-neu', \App\Livewire\Frontend\Abo\AboAnmeldung::class)->name('frontend.abo.anmeldung');
-    Route::get('/anmeldung-neu/danke', \App\Livewire\Frontend\Abo\AboDanke::class)->name('frontend.abo.danke');
-    // Login aus der Anmeldestrecke: danach zurück zur Strecke (Auswahl bleibt in der Sitzung erhalten)
-    Route::get('/anmeldung-neu/login', function () {
-        session()->put('url.intended', route('frontend.abo.anmeldung'));
-        return redirect()->route('frontend.login');
-    })->name('frontend.abo.login');
-    // Kündigungsseite ohne Login (§ 312k BGB „Verträge hier kündigen“)
-    Route::get('/vertraege-kuendigen', \App\Livewire\Frontend\Abo\AboKuendigungsformular::class)->name('frontend.abo.kuendigen');
+    Route::middleware('abo.testphase')->group(function () {
+        Route::middleware('abo.bereit')->group(function () {
+            Route::get('/anmeldung-neu', \App\Livewire\Frontend\Abo\AboAnmeldung::class)->name('frontend.abo.anmeldung');
+            Route::get('/anmeldung-neu/danke', \App\Livewire\Frontend\Abo\AboDanke::class)->name('frontend.abo.danke');
+            // Login aus der Anmeldestrecke: danach zurück zur Strecke (Auswahl bleibt in der Sitzung erhalten)
+            Route::get('/anmeldung-neu/login', function () {
+                session()->put('url.intended', route('frontend.abo.anmeldung'));
+                return redirect()->route('frontend.login');
+            })->name('frontend.abo.login');
+        });
+        // Kündigungsseite ohne Login (§ 312k BGB „Verträge hier kündigen“) – braucht kein Stripe
+        Route::get('/vertraege-kuendigen', \App\Livewire\Frontend\Abo\AboKuendigungsformular::class)->name('frontend.abo.kuendigen');
+        // Widerrufsbutton (§ 356a BGB „Vertrag widerrufen“)
+        Route::get('/vertrag-widerrufen', \App\Livewire\Frontend\Abo\AboWiderrufsformular::class)->name('frontend.abo.widerruf');
+    });
 }
 
 // Stripe-Webhook (Abomodell). Ohne CSRF (siehe VerifyCsrfToken), Signatur wird im Controller geprüft.

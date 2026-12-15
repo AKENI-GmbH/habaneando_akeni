@@ -5,7 +5,7 @@ namespace App\Livewire\Frontend\Abo;
 use App\Models\Membership;
 use App\Services\Abo\AboKurse;
 use App\Services\Abo\AboTermine;
-use App\Services\Abo\StripeAbo;
+use App\Services\Abo\Mitgliedschaften;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -15,10 +15,13 @@ use Livewire\Component;
  */
 class AboDanke extends Component
 {
+    /** Nach so vielen Abfragen (je 4 Sek.) ohne Webhook geht die Mail „Anmeldung eingegangen“ raus. */
+    private const EINGANGSMAIL_NACH_ABFRAGEN = 3;
+
     #[Locked]
     public ?int $membershipId = null;
 
-    /** bestaetigt | sepa | warte | unbekannt */
+    /** bestaetigt | warte | unbekannt */
     public string $stand = 'unbekannt';
 
     public int $abfragen = 0;
@@ -39,7 +42,7 @@ class AboDanke extends Component
         $this->membershipId = $m->id;
         session()->forget('abo.entwurf');
 
-        $this->stand = $this->ermittleStand($m, $sessionId);
+        $this->stand = $m->confirmed_at ? 'bestaetigt' : 'warte';
 
         // Tracking (Teil A, 4.5) nur einmal pro Anmeldung und nur, wenn eingeschaltet. Keine personenbezogenen Daten.
         if (config('abo.tracking_enabled') && !session()->has("abo.getrackt.{$m->id}")) {
@@ -55,24 +58,6 @@ class AboDanke extends Component
         }
     }
 
-    private function ermittleStand(Membership $m, string $sessionId): string
-    {
-        if ($m->confirmed_at) {
-            return 'bestaetigt';
-        }
-
-        try {
-            $session = app(StripeAbo::class)->checkoutSession($sessionId);
-            if (($session->payment_status ?? null) === 'unpaid') {
-                return 'sepa';
-            }
-        } catch (\Throwable) {
-            // Anzeige ist nur informativ
-        }
-
-        return 'warte';
-    }
-
     /** Wird alle paar Sekunden aufgerufen, solange der Webhook noch nicht da war. */
     public function aktualisiere(): void
     {
@@ -81,6 +66,8 @@ class AboDanke extends Component
 
         if ($m?->confirmed_at) {
             $this->stand = 'bestaetigt';
+        } elseif ($m && $this->abfragen >= self::EINGANGSMAIL_NACH_ABFRAGEN) {
+            app(Mitgliedschaften::class)->meldeEingang($m);
         }
     }
 
@@ -95,7 +82,7 @@ class AboDanke extends Component
 
         return view('livewire.frontend.abo.abo-danke', [
             'm' => $m,
-            'kurse' => $m ? $m->kurse->map(fn ($k) => AboKurse::terminText($k))->all() : [],
+            'kurse' => $m ? $m->kurse->map(fn ($k) => $k->name . ' · ' . AboKurse::terminText($k))->all() : [],
             'start' => $m ? AboTermine::datum($m->start_date) : null,
         ])->title('Anmeldung');
     }

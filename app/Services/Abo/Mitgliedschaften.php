@@ -2,10 +2,13 @@
 
 namespace App\Services\Abo;
 
+use App\Mail\Abo\AboAnmeldungEingegangen;
+use App\Mail\Abo\AboBeendetDurchSchule;
 use App\Mail\Abo\AboBestaetigung;
 use App\Mail\Abo\AboKuendigungBestaetigung;
 use App\Mail\Abo\AboSchuleKuendigung;
 use App\Mail\Abo\AboSchuleNeu;
+use App\Mail\Abo\AboSchuleRueckbuchung;
 use App\Mail\Abo\AboSchuleZahlungFehlgeschlagen;
 use App\Models\Customer;
 use App\Models\Membership;
@@ -32,7 +35,7 @@ use Stripe\Subscription;
  */
 class Mitgliedschaften
 {
-    public function __construct(private StripeAbo $stripe)
+    public function __construct(private StripeAbo $stripe, private Kursplaetze $kursplaetze)
     {
     }
 
@@ -41,7 +44,7 @@ class Mitgliedschaften
     /**
      * Legt die Mitgliedschaft als `pending` an (bzw. aktualisiert eine offene) und startet Stripe Checkout.
      *
-     * @param array{name:string, email:string, telefon:?string} $kontakt
+     * @param array{name:string, email:string, telefon:?string, tanzrolle?:?string, sofortbeginn?:bool} $kontakt
      * @return string URL der Stripe-Bezahlseite
      */
     public function starteCheckout(int $laufzeit, string $umfang, array $auswahl, array $kontakt, ?Customer $kunde): string
@@ -51,6 +54,18 @@ class Mitgliedschaften
         }
 
         $kurse = AboKurse::pruefeAuswahl($auswahl, $umfang);
+        $tanzrolle = in_array($kontakt['tanzrolle'] ?? null, ['frau', 'mann'], true) ? $kontakt['tanzrolle'] : null;
+
+        if (!$tanzrolle && AboKurse::enthaeltPaarkurs($kurse)) {
+            throw new AboFehler('Bitte wähle, ob du als Frau oder als Mann tanzt.');
+        }
+
+        $sofortbeginn = AboTermine::startInWiderrufsfrist(AboTermine::startDatum($kurse));
+
+        if ($sofortbeginn && empty($kontakt['sofortbeginn'])) {
+            throw new AboFehler('Dein Kurs beginnt vor Ablauf der Widerrufsfrist. Bitte stimme dem Beginn vorher zu.');
+        }
+
         $email = $kunde ? (string) $kunde->email : Str::lower(trim($kontakt['email']));
 
         if (!$kunde && Customer::whereRaw('lower(email) = ?', [$email])->exists()) {
@@ -58,7 +73,7 @@ class Mitgliedschaften
         }
 
         if ($kunde && Membership::where('customer_id', $kunde->id)->laufend()->exists()) {
-            throw new AboFehler('Du hast bereits eine laufende Mitgliedschaft. Du findest sie in deinem Konto.');
+            throw new AboFehler('Du hast bereits eine laufende Club-Mitgliedschaft. Du findest sie in deinem Konto.');
         }
 
         $lock = Cache::lock('abo-checkout:' . sha1($email), 30);
@@ -73,7 +88,7 @@ class Mitgliedschaften
             $start = AboTermine::startDatum($kurse);
             $preisCent = AboTarif::preisCent($laufzeit, $umfang);
 
-            [$m, $alteSession] = DB::transaction(function () use ($laufzeit, $umfang, $kurse, $kontakt, $kunde, $email, $start, $preisCent) {
+            [$m, $alteSession] = DB::transaction(function () use ($laufzeit, $umfang, $kurse, $kontakt, $kunde, $email, $start, $preisCent, $tanzrolle, $sofortbeginn) {
                 // Offene Anmeldung derselben Person wiederverwenden (Doppelklick, Zurück-Button, erneuter Versuch).
                 $m = Membership::where('status', Membership::PENDING)
                     ->where('created_at', '>=', now()->subDays(2))
@@ -95,6 +110,8 @@ class Mitgliedschaften
                     'kontakt_name' => $kunde ? $kunde->full_name : trim($kontakt['name']),
                     'kontakt_email' => $email,
                     'kontakt_telefon' => ($kontakt['telefon'] ?? null) ?: ($kunde?->phone),
+                    'tanzrolle' => $tanzrolle,
+                    'sofortbeginn_zugestimmt_at' => $sofortbeginn ? now() : null,
                     'stripe_customer_id' => $kunde
                         ? Membership::where('customer_id', $kunde->id)->whereNotNull('stripe_customer_id')->latest('id')->value('stripe_customer_id')
                         : null,
@@ -137,37 +154,57 @@ class Mitgliedschaften
         }
     }
 
+    /**
+     * Zwei Wege (docs/04-abo-korrekturen.md A3, freigegeben von Jenny 15.12.2026):
+     * - Start heute: Checkout „subscription“, Stripe zeigt den Monatspreis und bucht sofort ab.
+     * - Start später: Checkout „setup“, der Kunde hinterlegt nur Karte bzw. SEPA-Mandat. Das Abo legt der Webhook an
+     *   (aboAnlegen). So erscheint bei Stripe kein „x Tage kostenlos“.
+     */
     private function checkoutParameter(Membership $m, CarbonImmutable $start): array
     {
-        $subscriptionData = [
-            'description' => 'Club-Mitgliedschaft ' . $m->tarif_text . ' · Start ' . $start->format('d.m.Y') . ' · ' . $m->nummer,
-            'metadata' => ['membership_id' => (string) $m->id, 'mitgliedsnummer' => $m->nummer],
-        ];
-
-        if ($trialEnde = AboTermine::trialEnde($start)) {
-            $subscriptionData['trial_end'] = $trialEnde;
-        }
+        $metadata = ['membership_id' => (string) $m->id, 'mitgliedsnummer' => $m->nummer];
 
         $parameter = [
-            'mode' => 'subscription',
             'payment_method_types' => ['card', 'sepa_debit'],
-            'line_items' => [['price' => $this->stripe->preisId($m->laufzeit_monate, $m->umfang), 'quantity' => 1]],
             'client_reference_id' => (string) $m->id,
-            'metadata' => ['membership_id' => (string) $m->id],
-            'subscription_data' => $subscriptionData,
+            'metadata' => $metadata,
             'locale' => 'de',
             'expires_at' => now()->addMinutes(60)->getTimestamp(),
             'success_url' => route('frontend.abo.danke') . '?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => route('frontend.abo.anmeldung') . '?abgebrochen=1',
         ];
 
+        if (AboTermine::abbuchungsStart($start)) {
+            $parameter += [
+                'mode' => 'setup',
+                'currency' => (string) config('abo.stripe.waehrung', 'eur'),
+                'setup_intent_data' => ['description' => $this->stripeBeschreibung($m), 'metadata' => $metadata],
+                'custom_text' => ['submit' => ['message' => "Club-Mitgliedschaft {$m->tarif_text}: {$m->preis_euro}/Monat, erste Abbuchung am "
+                    . $start->format('d.m.Y') . ', danach monatlich. Heute wird nichts abgebucht.']],
+            ];
+        } else {
+            $parameter += [
+                'mode' => 'subscription',
+                'line_items' => [['price' => $this->stripe->preisId($m->laufzeit_monate, $m->umfang), 'quantity' => 1]],
+                'subscription_data' => ['description' => $this->stripeBeschreibung($m), 'metadata' => $metadata],
+            ];
+        }
+
         if ($m->stripe_customer_id) {
             $parameter['customer'] = $m->stripe_customer_id;
         } else {
             $parameter['customer_email'] = $m->kontakt_email;
+            if ($parameter['mode'] === 'setup') {
+                $parameter['customer_creation'] = 'always';
+            }
         }
 
         return $parameter;
+    }
+
+    private function stripeBeschreibung(Membership $m): string
+    {
+        return 'Club-Mitgliedschaft ' . $m->tarif_text . ' · Start ' . $m->start_date->format('d.m.Y') . ' · ' . $m->nummer;
     }
 
     // ================================================================= Webhook-Verarbeitung
@@ -187,14 +224,63 @@ class Mitgliedschaften
             'stripe_subscription_id' => is_string($session->subscription ?? null) ? $session->subscription : ($session->subscription->id ?? null),
         ]))->save();
 
+        if ($typ === 'checkout.session.completed' && ($session->mode ?? null) === 'setup' && !$m->stripe_subscription_id && !$this->aboAnlegen($m, $session)) {
+            return;
+        }
+
         match ($typ) {
-            'checkout.session.completed' => in_array($session->payment_status ?? null, ['paid', 'no_payment_required'], true)
-                ? $this->bestaetigen($m)
-                : $this->synchronisiere($m), // SEPA: Zahlung läuft noch → bleibt "pending"
-            'checkout.session.async_payment_succeeded' => $this->bestaetigen($m),
+            // Karte hinterlegt bzw. SEPA-Mandat erteilt = bestätigt (Entscheidung Jenny 15.12.2026), auch wenn die
+            // SEPA-Abbuchung noch läuft (payment_status "unpaid"). Schlägt sie fehl → past_due + Info an die Schule.
+            'checkout.session.completed', 'checkout.session.async_payment_succeeded' => $this->bestaetigen($m),
             'checkout.session.async_payment_failed' => $this->zahlungFehlgeschlagen($m),
             default => null,
         };
+    }
+
+    /** Zahlungsmittel ist hinterlegt → Abo mit erster Abbuchung am Startdatum in Stripe anlegen. */
+    private function aboAnlegen(Membership $m, object $session): bool
+    {
+        // Vor dem Anlegen prüfen, sonst würde bei einer doppelten Anmeldung doppelt abgebucht.
+        $doppelt = Membership::laufend()->where('id', '!=', $m->id)
+            ->where(fn ($q) => $q->whereRaw('lower(kontakt_email) = ?', [Str::lower($m->kontakt_email)])
+                ->when($m->customer_id, fn ($q) => $q->orWhere('customer_id', $m->customer_id)))
+            ->exists();
+
+        if ($doppelt) {
+            Log::error('Abo: Person hat bereits eine laufende Mitgliedschaft – kein zweites Stripe-Abo angelegt, bitte prüfen', ['membership_id' => $m->id]);
+            return false;
+        }
+
+        $setupIntent = is_string($session->setup_intent) ? $session->setup_intent : $session->setup_intent->id;
+        $start = CarbonImmutable::parse($m->start_date->format('Y-m-d'), AboTermine::zone());
+
+        $sub = $this->stripe->legeAboAn(
+            $setupIntent,
+            $this->stripe->preisId($m->laufzeit_monate, $m->umfang),
+            AboTermine::abrechnungsAnker($start)->getTimestamp(),
+            $this->stripeBeschreibung($m),
+            ['membership_id' => (string) $m->id, 'mitgliedsnummer' => $m->nummer],
+        );
+
+        $m->forceFill(['stripe_subscription_id' => $sub->id])->save();
+
+        return true;
+    }
+
+    /**
+     * charge.dispute.created: Kunde hat zurückgebucht (bei SEPA 8 Wochen lang möglich). Nur Info an die Schule;
+     * Einzelkurse/Events im selben Stripe-Konto haben keine Mitgliedschaft und werden ignoriert.
+     */
+    public function rueckbuchungsEreignis(object $dispute): void
+    {
+        $charge = is_string($dispute->charge) ? $dispute->charge : $dispute->charge->id;
+        $kunde = $this->stripe->kundeZurZahlung($charge);
+        $m = $kunde ? Membership::where('stripe_customer_id', $kunde)->whereNotNull('confirmed_at')->latest('id')->first() : null;
+
+        if ($m) {
+            $betrag = AboTarif::euro((int) $dispute->amount);
+            DB::afterCommit(fn () => $this->sendeMails($m, 'rueckbuchung', $betrag));
+        }
     }
 
     /** customer.subscription.created / updated / deleted */
@@ -212,7 +298,39 @@ class Mitgliedschaften
             return;
         }
 
-        $this->synchronisiere($m);
+        $this->uebernehmeAusStripe($m);
+    }
+
+    /**
+     * Stand aus Stripe übernehmen und ein neues Enddatum melden. Für ALLE Webhooks nutzen: Stripe garantiert keine
+     * Reihenfolge, auch ein Rechnungs-Event kann als erstes von einer Kündigung durch die Schule erfahren.
+     */
+    private function uebernehmeAusStripe(Membership $m): void
+    {
+        $endeVorher = $m->ends_at?->toDateString();
+        $selbstGekuendigt = $m->cancel_requested_at !== null;
+
+        $sub = $m->stripe_subscription_id ? $this->stripe->subscription($m->stripe_subscription_id) : null;
+        $wegenZahlung = ($sub->cancellation_details->reason ?? null) === 'payment_failed';
+
+        $this->synchronisiere($m, $sub);
+        $this->meldeKuendigungDurchSchule($m, $endeVorher, $selbstGekuendigt, $wegenZahlung);
+    }
+
+    /**
+     * Katy hat in Stripe gekündigt bzw. das Enddatum geändert → Mail an den Kunden. Kündigt der Kunde selbst im Konto,
+     * verschickt kuendigen() die Mails; der Webhook danach ändert das Enddatum nicht mehr.
+     */
+    private function meldeKuendigungDurchSchule(Membership $m, ?string $endeVorher, bool $selbstGekuendigt, bool $wegenZahlung = false): void
+    {
+        $ende = $m->ends_at?->toDateString();
+
+        if (!$m->confirmed_at || !$ende || $ende === $endeVorher || ($endeVorher === null && $selbstGekuendigt)) {
+            return;
+        }
+
+        $m->forceFill(['cancel_requested_at' => $m->cancel_requested_at ?? now()])->save();
+        DB::afterCommit(fn () => $this->sendeMails($m, $wegenZahlung ? 'wegen_zahlung_beendet' : 'durch_schule_beendet'));
     }
 
     /** invoice.paid / invoice.payment_failed */
@@ -237,7 +355,7 @@ class Mitgliedschaften
         }
 
         if ($typ === 'invoice.paid') {
-            $m->confirmed_at ? $this->synchronisiere($m) : $this->bestaetigen($m);
+            $m->confirmed_at ? $this->uebernehmeAusStripe($m) : $this->bestaetigen($m);
         } else {
             $this->zahlungFehlgeschlagen($m);
         }
@@ -255,7 +373,7 @@ class Mitgliedschaften
     public function bestaetigen(Membership $m): void
     {
         if ($m->confirmed_at) {
-            $this->synchronisiere($m);
+            $this->uebernehmeAusStripe($m);
             return;
         }
 
@@ -293,6 +411,16 @@ class Mitgliedschaften
         $m->confirmed_at = now();
         $this->synchronisiere($m); // speichert
 
+        if ($m->stripe_subscription_id) {
+            try {
+                $m->forceFill(['zahlungsart' => $this->stripe->zahlungsart($m->stripe_subscription_id)])->save();
+            } catch (ApiErrorException) {
+                // nur Anzeige
+            }
+        }
+
+        $this->kursplaetze->belegen($m);
+
         $m->refresh();
         DB::afterCommit(fn () => $this->sendeMails($m, $neuesKonto ? 'neu_mit_konto' : 'neu'));
     }
@@ -320,23 +448,34 @@ class Mitgliedschaften
         if ($sub->status === 'canceled' || $sub->status === 'incomplete_expired') {
             $m->status = Membership::ENDED;
             $ende = $sub->ended_at ?? $sub->canceled_at ?? time();
-            $m->ends_at ??= CarbonImmutable::createFromTimestamp($ende)->setTimezone(AboTermine::zone())->toDateString();
+            $beendetAm = CarbonImmutable::createFromTimestamp($ende)->setTimezone(AboTermine::zone())->toDateString();
+            // Früher beendet als vorgemerkt (Katy kündigt sofort) → tatsächliches Datum übernehmen.
+            if (!$m->ends_at || $beendetAm < $m->ends_at->toDateString()) {
+                $m->ends_at = $beendetAm;
+            }
         } elseif (!$m->confirmed_at) {
             $m->status = Membership::PENDING;
         } elseif (in_array($sub->status, ['past_due', 'unpaid'], true)) {
             $m->status = Membership::PAST_DUE;
+            $m->ends_at = $cancelAt ? CarbonImmutable::createFromTimestamp($cancelAt)->setTimezone(AboTermine::zone())->subDay()->toDateString() : null;
         } elseif ($cancelAt) {
             $m->status = Membership::CANCELLED;
             $m->ends_at = CarbonImmutable::createFromTimestamp($cancelAt)->setTimezone(AboTermine::zone())->subDay()->toDateString();
         } elseif ($sub->status === 'trialing') {
             $m->status = Membership::SCHEDULED;
-        } elseif ($sub->status === 'active') {
+            $m->ends_at = null;
+            $m->cancel_requested_at = null;
+        } elseif (in_array($sub->status, ['active', 'incomplete'], true)) { // incomplete: erste Abbuchung läuft noch
             $m->status = now()->startOfDay()->gt($m->min_term_end) ? Membership::ROLLING : Membership::ACTIVE;
             $m->ends_at = null;
             $m->cancel_requested_at = null;
         }
 
         $m->save();
+
+        if ($m->wasChanged('ends_at')) {
+            $this->kursplaetze->anEndeAnpassen($m);
+        }
     }
 
     public function zahlungFehlgeschlagen(Membership $m): void
@@ -344,7 +483,7 @@ class Mitgliedschaften
         $schonGemeldet = $m->status === Membership::PAST_DUE;
 
         if ($m->stripe_subscription_id) {
-            $this->synchronisiere($m);
+            $this->uebernehmeAusStripe($m);
         }
 
         // Auch bei einer noch nicht bestätigten Anmeldung (SEPA-Erstzahlung abgelehnt) als offen markieren.
@@ -368,15 +507,19 @@ class Mitgliedschaften
     public function kuendigen(Membership $m): Membership
     {
         if (!$m->kannGekuendigtWerden()) {
-            throw new AboFehler('Diese Mitgliedschaft kann nicht online gekündigt werden. Bitte schreib uns an info@habaneando.com.');
+            throw new AboFehler('Diese Club-Mitgliedschaft kann nicht online gekündigt werden. Bitte schreib uns an info@habaneando.com.');
         }
 
         $termin = AboTermine::kuendigungsTermin($m);
 
+        // Vor dem Stripe-Aufruf merken: Der Webhook kann schneller sein und soll keine Mail „durch die Schule beendet“ schicken.
+        $m->forceFill(['cancel_requested_at' => now()])->save();
+
         try {
             $sub = $this->stripe->kuendigeZum($m->stripe_subscription_id, $termin['cancel_at']->getTimestamp());
-        } catch (ApiErrorException $e) {
-            Log::error('Abo: Kündigung in Stripe fehlgeschlagen', ['membership_id' => $m->id, 'stripe_code' => $e->getStripeCode()]);
+        } catch (ApiErrorException|\RuntimeException $e) {
+            $m->forceFill(['cancel_requested_at' => null])->save();
+            Log::error('Abo: Kündigung in Stripe fehlgeschlagen', ['membership_id' => $m->id, 'stripe_code' => $e instanceof ApiErrorException ? $e->getStripeCode() : 'nicht eingerichtet']);
             throw new AboFehler('Die Kündigung konnte gerade nicht gespeichert werden. Bitte versuche es später noch einmal oder schreib uns an info@habaneando.com.');
         }
 
@@ -387,6 +530,7 @@ class Mitgliedschaften
                 'status' => Membership::CANCELLED,
                 'ends_at' => $termin['letzter_tag']->toDateString(),
             ])->save();
+            $this->kursplaetze->anEndeAnpassen($m);
         });
 
         $m->refresh();
@@ -397,7 +541,30 @@ class Mitgliedschaften
 
     // ================================================================= Mails
 
-    private function sendeMails(Membership $m, string $anlass): void
+    /**
+     * Kurze Eingangsbestätigung, falls der Webhook auf sich warten lässt (Aufruf von der Danke-Seite).
+     * Bestätigt nichts. Nur wenn Stripe die Anmeldung als abgeschlossen führt, und nur einmal pro Anmeldung.
+     */
+    public function meldeEingang(Membership $m): void
+    {
+        $merker = "abo:eingang-gemeldet:{$m->id}";
+
+        if ($m->confirmed_at || !$m->stripe_checkout_session_id || Cache::has($merker)) {
+            return;
+        }
+
+        try {
+            $fertig = ($this->stripe->checkoutSession($m->stripe_checkout_session_id)->status ?? null) === 'complete';
+        } catch (\Throwable) {
+            return; // nächster Aufruf versucht es erneut
+        }
+
+        if ($fertig && Cache::add($merker, true, now()->addDays(30))) {
+            $this->sendeMails($m, 'eingegangen');
+        }
+    }
+
+    private function sendeMails(Membership $m, string $anlass, ?string $betrag = null): void
     {
         $m->loadMissing(['customer', 'kurse.location']);
         $schule = (string) config('abo.notify_email');
@@ -412,9 +579,21 @@ class Mitgliedschaften
                     Mail::to($m->kontakt_email)->send(new AboBestaetigung($m, $link));
                     Mail::to($schule)->send(new AboSchuleNeu($m));
                     break;
+                case 'eingegangen':
+                    Mail::to($m->kontakt_email)->send(new AboAnmeldungEingegangen($m));
+                    break;
                 case 'gekuendigt':
                     Mail::to($m->customer?->email ?? $m->kontakt_email)->send(new AboKuendigungBestaetigung($m));
                     Mail::to($schule)->send(new AboSchuleKuendigung($m));
+                    break;
+                case 'durch_schule_beendet':
+                    Mail::to($m->customer?->email ?? $m->kontakt_email)->send(new AboBeendetDurchSchule($m));
+                    break;
+                case 'wegen_zahlung_beendet':
+                    Mail::to($m->customer?->email ?? $m->kontakt_email)->send(new AboBeendetDurchSchule($m, wegenZahlung: true));
+                    break;
+                case 'rueckbuchung':
+                    Mail::to($schule)->send(new AboSchuleRueckbuchung($m, (string) $betrag));
                     break;
                 case 'zahlung_fehlgeschlagen':
                     Mail::to($schule)->send(new AboSchuleZahlungFehlgeschlagen($m));

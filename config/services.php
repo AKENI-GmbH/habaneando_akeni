@@ -30,14 +30,12 @@ return [
     ],
 
     /*
-    | Stripe. Neuer Code liest die Keys nur hierüber (config('services.stripe.*')),
-    | nie per env() – sonst funktioniert es nach `php artisan config:cache` nicht mehr.
-    | Lokal: Sandbox-Keys (pk_test_/sk_test_), Webhook-Secret aus `stripe listen`.
+    | Stripe für Einmalzahlungen (Kurse, Events, Probestunde). Das Abomodell nutzt eigene
+    | Keys: config('abo.stripe.*') mit ABO_STRIPE_KEY/_SECRET/_WEBHOOK_SECRET.
     */
     'stripe' => [
         'key' => env('STRIPE_KEY'),
         'secret' => env('STRIPE_SECRET'),
-        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
     'ses' => [

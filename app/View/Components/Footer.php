@@ -66,6 +66,11 @@ class Footer extends Component
                 ],
             ]
         ];
+        // Widerrufsbutton (§ 356a BGB) unter dem Impressum; in der Testphase ausgeblendet, weil die Seite dann ein Passwort hat.
+        if (config('abo.enabled') && !config('abo.testphase')) {
+            $navifation[2]['menu'][] = ['label' => 'Vertrag widerrufen', 'link' => route('frontend.abo.widerruf'), 'button' => true];
+        }
+
         return view('components.footer', [
             'navigation' =>  $navifation,
         ]);

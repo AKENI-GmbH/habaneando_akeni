@@ -1,7 +1,7 @@
-<section class="mb-10" aria-labelledby="meine-mitgliedschaft">
+<section @class(['mb-10' => $m]) @if ($m) aria-labelledby="meine-mitgliedschaft" @endif>
     <style>[x-cloak] { display: none !important; }</style>
     @if ($m)
-        <h2 id="meine-mitgliedschaft" class="text-base font-bold sm:text-xl">Meine Mitgliedschaft</h2>
+        <h2 id="meine-mitgliedschaft" class="text-base font-bold sm:text-xl">Meine Club-Mitgliedschaft</h2>
 
         @if ($meldung)
             <p class="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm font-medium text-green-800 ring-1 ring-green-200" role="status">{{ $meldung }}</p>
@@ -72,9 +72,9 @@
                 <div x-show="offen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
                     role="dialog" aria-modal="true" aria-labelledby="kuendigen-titel" x-on:keydown.escape.window="offen = false">
                     <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-xl" x-on:click.outside="offen = false">
-                        <h3 id="kuendigen-titel" class="text-lg font-bold text-neutral-900">Mitgliedschaft wirklich kündigen?</h3>
+                        <h3 id="kuendigen-titel" class="text-lg font-bold text-neutral-900">Club-Mitgliedschaft wirklich kündigen?</h3>
                         <p class="mt-3 text-sm text-neutral-700">
-                            Wenn du jetzt kündigst, endet deine Mitgliedschaft am <strong>{{ $kuendigungsEnde }}</strong>.
+                            Wenn du jetzt kündigst, endet deine Club-Mitgliedschaft am <strong>{{ $kuendigungsEnde }}</strong>.
                             Bis dahin kannst du weiter zu deinen Kursen kommen; danach wird nichts mehr abgebucht.
                         </p>
                         <div class="mt-6 flex flex-col gap-2 sm:flex-row-reverse">

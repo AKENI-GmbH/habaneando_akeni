@@ -26,6 +26,14 @@ class AboKuendigungsformular extends Component
 
     public string $nachricht = '';
 
+    /** ordentlich | ausserordentlich */
+    public string $art = 'ordentlich';
+
+    public string $grund = '';
+
+    /** Gewünschtes Ende (JJJJ-MM-TT), leer = nächstmöglicher Zeitpunkt. */
+    public string $wunschdatum = '';
+
     public ?string $eingang = null;
 
     public function mount(): void
@@ -45,8 +53,13 @@ class AboKuendigungsformular extends Component
             'email' => 'required|email|max:190',
             'nummer' => 'nullable|string|max:20',
             'nachricht' => 'nullable|string|max:1000',
+            'art' => 'required|in:ordentlich,ausserordentlich',
+            'grund' => 'nullable|required_if:art,ausserordentlich|string|max:1000',
+            'wunschdatum' => 'nullable|date_format:Y-m-d|after_or_equal:today',
         ], [
             'name.required' => 'Bitte gib deinen Namen ein.',
+            'grund.required_if' => 'Bitte nenne den Grund für deine außerordentliche Kündigung.',
+            'wunschdatum.*' => 'Bitte wähle ein gültiges Datum ab heute oder lass das Feld leer.',
             'email.required' => 'Bitte gib deine E-Mail-Adresse ein.',
             'email.email' => 'Bitte gib eine gültige E-Mail-Adresse ein.',
         ]);
@@ -63,6 +76,9 @@ class AboKuendigungsformular extends Component
             'email' => trim($this->email),
             'nummer' => trim($this->nummer) ?: null,
             'nachricht' => trim($this->nachricht) ?: null,
+            'art' => $this->art === 'ausserordentlich' ? 'außerordentliche Kündigung' : 'ordentliche Kündigung',
+            'grund' => $this->art === 'ausserordentlich' ? trim($this->grund) : null,
+            'zum' => $this->wunschdatum ? \Carbon\Carbon::parse($this->wunschdatum)->format('d.m.Y') : 'nächstmöglicher Zeitpunkt',
             'eingang' => now(AboTermine::zone())->format('d.m.Y, H:i') . ' Uhr',
         ];
 

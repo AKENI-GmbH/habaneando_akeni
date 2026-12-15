@@ -186,6 +186,20 @@
                                 class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700 sm:w-1/2">
                             @error('telefon') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
                         </div>
+                        @if ($eckdaten['paarkurs'] ?? false)
+                            <div class="sm:col-span-2" role="radiogroup" aria-labelledby="tanzrolle-titel">
+                                <p id="tanzrolle-titel" class="text-sm text-neutral-600">Ich tanze als</p>
+                                <div class="mt-1 flex gap-3">
+                                    @foreach (['frau' => 'Frau', 'mann' => 'Mann'] as $wert => $label)
+                                        <label class="flex min-h-12 flex-1 cursor-pointer items-center gap-3 rounded-md px-4 ring-1 ring-inset ring-neutral-300 has-[:checked]:bg-red-50 has-[:checked]:ring-red-700 sm:flex-none">
+                                            <input type="radio" wire:model="tanzrolle" value="{{ $wert }}" class="h-5 w-5 border-neutral-400 text-red-700 focus:ring-red-700">
+                                            <span class="font-semibold text-neutral-900">{{ $label }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('tanzrolle') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                            </div>
+                        @endif
                     </div>
                 </fieldset>
 
@@ -197,8 +211,7 @@
                         @endforeach
                     </ul>
                     <p class="mt-3 text-sm text-neutral-600">
-                        Bezahlen kannst du im nächsten Schritt sicher über <strong>Stripe</strong> – mit Karte oder per SEPA-Lastschrift.
-                        Deine Bankdaten gibst du nur bei Stripe ein, nicht bei uns.
+                        Im nächsten Schritt zahlst du per Karte oder Lastschrift. Die Zahlung läuft über unseren Zahlungsanbieter Stripe.
                     </p>
                 </div>
 
@@ -206,16 +219,15 @@
                     <h3 class="font-semibold text-neutral-900">Hinweis zum Abo</h3>
                     @if ($eckdaten)
                         <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm text-neutral-800">
-                            <dt>Start deiner Mitgliedschaft</dt><dd class="font-semibold">{{ $eckdaten['start'] }}</dd>
+                            <dt>Start deiner Club-Mitgliedschaft</dt><dd class="font-semibold">{{ $eckdaten['start'] }}</dd>
                             <dt>Erste Abbuchung</dt><dd class="font-semibold">{{ $eckdaten['erste_abbuchung'] }}</dd>
                             <dt>Danach</dt><dd class="font-semibold">monatlich {{ $this->preis }} €</dd>
                             <dt>Mindestlaufzeit bis</dt><dd class="font-semibold">{{ $eckdaten['mindestlaufzeit_bis'] }}</dd>
                         </dl>
                     @endif
                     <p class="mt-3 text-sm text-neutral-700">
-                        Nach der Mindestlaufzeit verlängert sich deine Mitgliedschaft automatisch monatlich zum gleichen Preis.
-                        Du kannst dann jederzeit mit einer Frist von einem Monat kündigen – ganz einfach in deinem Konto
-                        oder über <a href="{{ route('frontend.abo.kuendigen') }}" target="_blank" class="text-red-700 underline">Verträge hier kündigen</a>.
+                        Nach der Mindestlaufzeit verlängert sich deine Club-Mitgliedschaft automatisch monatlich zum gleichen Preis.
+                        Du kannst sie dann jederzeit zum Ende des laufenden Abrechnungsmonats kündigen – ganz einfach in deinem Konto über „Abo kündigen“.
                     </p>
 
                     <label class="mt-4 flex items-start gap-3">
@@ -225,6 +237,18 @@
                         </span>
                     </label>
                     @error('agb') <p class="ml-8 mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+
+                    @if ($eckdaten['start_in_widerrufsfrist'] ?? false)
+                        {{-- Rechtstext: vor Livegang prüfen lassen (docs/abomodell/LIVEGANG.md) --}}
+                        <label class="mt-3 flex items-start gap-3">
+                            <input type="checkbox" wire:model="sofortbeginn" class="mt-1 h-5 w-5 rounded border-neutral-400 text-red-700 focus:ring-red-700">
+                            <span class="text-sm text-neutral-900">
+                                Mein Kurs beginnt innerhalb der 14-tägigen Widerrufsfrist. Ich verlange ausdrücklich, dass ihr schon vorher
+                                mit der Leistung beginnt. Widerrufe ich, zahle ich die bis dahin erbrachten Leistungen anteilig.
+                            </span>
+                        </label>
+                        @error('sofortbeginn') <p class="ml-8 mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                    @endif
 
                     <p class="mt-3 text-xs text-neutral-600">
                         Informationen zum Datenschutz findest du in unserer

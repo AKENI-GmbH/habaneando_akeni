@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Abo\AboKonfiguration;
 use App\Services\Abo\StripeAbo;
 use Illuminate\Console\Command;
 
@@ -17,6 +18,11 @@ class AboStripeSync extends Command
 
     public function handle(StripeAbo $stripe): int
     {
+        if ($problem = AboKonfiguration::secretProblem()) {
+            $this->error($problem);
+            return self::FAILURE;
+        }
+
         $modus = $stripe->istTestmodus() ? 'Sandbox/Testmodus' : 'LIVE';
         $this->info("Stripe-Modus: {$modus}");
 
@@ -27,6 +33,10 @@ class AboStripeSync extends Command
         $zeilen = $stripe->synchronisierePreise((bool) $this->option('pruefen'));
 
         $this->table(['lookup_key', 'Preis/Monat', 'Aktion'], array_map(fn ($z) => [$z['lookup_key'], $z['betrag'], $z['aktion']], $zeilen));
+
+        if (!$stripe->istTestmodus()) {
+            $this->warn('Erinnerung Livegang: In Stripe unter „Einstellungen → Abrechnung → Abonnements und E-Mails“ die Kundenmail bei fehlgeschlagener Zahlung einschalten.');
+        }
 
         return self::SUCCESS;
     }

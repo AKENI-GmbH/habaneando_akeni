@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Abo\AboKonfiguration;
 use App\Services\Abo\AboTarif;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -60,6 +61,9 @@ class Membership extends Model
         'kontakt_name',
         'kontakt_email',
         'kontakt_telefon',
+        'tanzrolle',
+        'zahlungsart',
+        'sofortbeginn_zugestimmt_at',
         'stripe_customer_id',
         'stripe_subscription_id',
         'stripe_checkout_session_id',
@@ -75,6 +79,7 @@ class Membership extends Model
         'confirmed_at' => 'datetime',
         'cancel_requested_at' => 'datetime',
         'ends_at' => 'date',
+        'sofortbeginn_zugestimmt_at' => 'datetime',
     ];
 
     public function customer(): BelongsTo
@@ -104,6 +109,17 @@ class Membership extends Model
     public function getStatusTextAttribute(): string
     {
         return self::STATUS_TEXTE[$this->status] ?? $this->status;
+    }
+
+    /** "SEPA-Lastschrift" / "Karte" – nur die Art, keine Kontodaten. */
+    public function getZahlungsartTextAttribute(): ?string
+    {
+        return match ($this->zahlungsart) {
+            null => null,
+            'sepa_debit' => 'SEPA-Lastschrift',
+            'card' => 'Karte',
+            default => ucfirst($this->zahlungsart),
+        };
     }
 
     public function getTarifTextAttribute(): string
@@ -139,7 +155,7 @@ class Membership extends Model
             return null;
         }
 
-        $test = str_starts_with((string) config('services.stripe.secret'), 'sk_test_') ? 'test/' : '';
+        $test = AboKonfiguration::istTestmodus() ? 'test/' : '';
 
         return "https://dashboard.stripe.com/{$test}subscriptions/{$this->stripe_subscription_id}";
     }

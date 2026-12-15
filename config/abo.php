@@ -18,6 +18,11 @@ return [
     // Feature-Flag: Route /anmeldung-neu ist nur erreichbar, wenn true.
     'enabled' => (bool) env('ABO_FLOW_ENABLED', false),
 
+    // Testphase: Abo-Seiten nur mit Passwort (Browser-Login, Benutzername beliebig) und mit noindex.
+    // Ohne gesetztes Passwort bleibt in der Testphase alles gesperrt.
+    'testphase' => (bool) env('ABO_TESTPHASE', false),
+    'test_passwort' => env('ABO_TEST_PASSWORD'),
+
     // dataLayer-Event "kurs_anmeldung" in Schritt D. In der Demo AUS lassen,
     // sonst zählt Google Ads Test-Anmeldungen als echte Conversions.
     'tracking_enabled' => (bool) env('ABO_TRACKING_ENABLED', false),
@@ -27,7 +32,12 @@ return [
 
     // Stripe: ein Produkt, neun Monatspreise. Die Preise werden über lookup_key gefunden,
     // z. B. "abo_12m_2h" (siehe App\Services\Abo\AboTarif::lookupKey()).
+    // Das Abo hat EIGENE Stripe-Keys (ABO_STRIPE_*). Kurse, Events und Probestunde nutzen weiter STRIPE_KEY/STRIPE_SECRET.
+    // Fehlt einer der drei Werte, ist die Anmeldestrecke aus (App\Services\Abo\AboKonfiguration).
     'stripe' => [
+        'key' => env('ABO_STRIPE_KEY'),
+        'secret' => env('ABO_STRIPE_SECRET'),
+        'webhook_secret' => env('ABO_STRIPE_WEBHOOK_SECRET'),
         'produkt_name' => 'Habaneando Club-Mitgliedschaft',
         'lookup_key_prefix' => 'abo',
         'waehrung' => 'eur',
@@ -37,6 +47,9 @@ return [
 
     // Zeitzone für Startdatum, Mindestlaufzeit und Kündigungstermine.
     'zeitzone' => 'Europe/Berlin',
+
+    // Gesetzliche Widerrufsfrist in Tagen ab Vertragsschluss. Beginnt der Kurs vorher, verlangen wir die ausdrückliche Zustimmung.
+    'widerrufsfrist_tage' => 14,
 
     // Laufzeit in Monaten => Anzeigename
     'laufzeiten' => [
@@ -64,9 +77,10 @@ return [
 
     // Kurskarten in Schritt B. Termine kommen aus den vorhandenen Kursen dieser Unterkategorie
     // (course_subcategories.id), nur aktive Kurse mit Start ab heute.
+    // paarkurs: „Ich tanze als Frau/Mann“ ist Pflicht. standard_rolle: so zählt der Kursplatz ohne diese Angabe.
     'kurse' => [
-        ['titel' => 'Salsa · Anfänger', 'kurz' => 'Salsa', 'subcategory_id' => 1, 'kategorie_slug' => 'salsa'],
-        ['titel' => 'Bachata · Anfänger', 'kurz' => 'Bachata', 'subcategory_id' => 3, 'kategorie_slug' => 'bachata'],
-        ['titel' => 'Lady Style · Anfängerin', 'kurz' => 'Lady Style', 'subcategory_id' => 48, 'kategorie_slug' => 'lady-style'],
+        ['titel' => 'Salsa · Anfänger', 'kurz' => 'Salsa', 'subcategory_id' => 1, 'kategorie_slug' => 'salsa', 'paarkurs' => true],
+        ['titel' => 'Bachata · Anfänger', 'kurz' => 'Bachata', 'subcategory_id' => 3, 'kategorie_slug' => 'bachata', 'paarkurs' => true],
+        ['titel' => 'Lady Style · Anfängerin', 'kurz' => 'Lady Style', 'subcategory_id' => 48, 'kategorie_slug' => 'lady-style', 'paarkurs' => false, 'standard_rolle' => 'frau'],
     ],
 ];

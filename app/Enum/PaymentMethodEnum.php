@@ -9,6 +9,7 @@ enum PaymentMethodEnum: string
     case TRANSFER = 'SEPA Überweisung';
     case CREDITCARD = 'Credit Card';
     case CASH = 'Bar';
+    case CLUB = 'Club-Mitgliedschaft';
 
     public static function toSelectArray(): array
     {

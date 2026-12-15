@@ -36,9 +36,6 @@
                     @if ($stand === 'bestaetigt')
                         <h2 class="mt-6 text-3xl font-bold text-neutral-900">Deine Anmeldung<br>ist bestätigt!</h2>
                         <p class="mt-3 text-neutral-700">Die Bestätigung mit allen Details haben wir dir per E-Mail geschickt.</p>
-                    @elseif ($stand === 'sepa')
-                        <h2 class="mt-6 text-3xl font-bold text-neutral-900">Danke! Deine Lastschrift<br>ist in Bearbeitung.</h2>
-                        <p class="mt-3 text-neutral-700">Eine SEPA-Lastschrift braucht ein paar Tage. Sobald sie durch ist, bekommst du die Bestätigung per E-Mail.</p>
                     @else
                         <h2 class="mt-6 text-3xl font-bold text-neutral-900">Danke für deine Anmeldung!</h2>
                         <p class="mt-3 text-neutral-700">Wir bestätigen sie gleich per E-Mail. Das dauert meist nur wenige Sekunden.</p>
@@ -49,7 +46,7 @@
             <div class="rounded-lg border border-neutral-200 bg-white p-5">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <p class="text-sm font-semibold text-neutral-500">Deine Mitgliedschaft · {{ $m->nummer }}</p>
+                        <p class="text-sm font-semibold text-neutral-500">Deine Club-Mitgliedschaft · {{ $m->nummer }}</p>
                         <p class="mt-1 text-xl font-bold text-neutral-900">{{ $m->tarif_text }}</p>
                     </div>
                     <div class="text-right">

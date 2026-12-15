@@ -10,7 +10,7 @@ use Stripe\Subscription;
 
 /**
  * Schmale Hülle um die Stripe-API fürs Abomodell. In Tests wird diese Klasse ersetzt.
- * Keys kommen nur aus config('services.stripe.*').
+ * Keys kommen nur aus config('abo.stripe.*') (ABO_STRIPE_*), nie aus den Keys der Einmalzahlungen.
  */
 class StripeAbo
 {
@@ -22,24 +22,24 @@ class StripeAbo
             return $this->client;
         }
 
-        $secret = (string) config('services.stripe.secret');
-
-        if ($secret === '') {
-            throw new RuntimeException('Stripe ist nicht eingerichtet: STRIPE_SECRET fehlt in .env.');
+        if ($problem = AboKonfiguration::secretProblem()) {
+            throw new RuntimeException($problem);
         }
 
-        // Schutz: Live-Keys nur, wenn ausdrücklich freigeschaltet (Livegang, siehe docs/abomodell/LIVEGANG.md).
-        if (preg_match('/^(sk|rk)_live_/', $secret) && !config('abo.stripe.live_erlaubt')) {
-            throw new RuntimeException('Stripe-Live-Key erkannt, aber ABO_STRIPE_LIVE ist nicht gesetzt. Abbruch.');
-        }
-
-        return $this->client = new StripeClient($secret);
+        return $this->client = new StripeClient((string) config('abo.stripe.secret'));
     }
 
     public function istTestmodus(): bool
     {
-        return str_starts_with((string) config('services.stripe.secret'), 'sk_test_')
-            || str_starts_with((string) config('services.stripe.secret'), 'rk_test_');
+        return AboKonfiguration::istTestmodus();
+    }
+
+    /** Cache-Schlüssel je Stripe-Konto: Nach einem Wechsel Sandbox → Live gelten sofort die richtigen Preis-IDs. */
+    private static function preisCacheKey(int $laufzeit, string $umfang): string
+    {
+        $konto = substr(sha1((string) config('abo.stripe.secret')), 0, 10);
+
+        return 'abo:stripe-price:' . $konto . ':' . AboTarif::lookupKey($laufzeit, $umfang) . ':' . AboTarif::preisCent($laufzeit, $umfang);
     }
 
     /** Stripe-Preis-ID zu einem Tarif (über lookup_key, 10 Min. zwischengespeichert). */
@@ -47,7 +47,7 @@ class StripeAbo
     {
         $key = AboTarif::lookupKey($laufzeit, $umfang);
 
-        return Cache::remember("abo:stripe-price:{$key}:" . AboTarif::preisCent($laufzeit, $umfang), 600, function () use ($key, $laufzeit, $umfang) {
+        return Cache::remember(self::preisCacheKey($laufzeit, $umfang), 600, function () use ($key, $laufzeit, $umfang) {
             $preis = $this->client()->prices->all(['lookup_keys' => [$key], 'active' => true, 'limit' => 1])->data[0] ?? null;
 
             if (!$preis) {
@@ -84,6 +84,53 @@ class StripeAbo
     public function subscription(string $subscriptionId): Subscription
     {
         return $this->client()->subscriptions->retrieve($subscriptionId);
+    }
+
+    /**
+     * Legt das Abo an, nachdem der Kunde bei Stripe nur sein Zahlungsmittel hinterlegt hat (Checkout im Modus „setup“).
+     * Erste Abbuchung zum Zeitstempel $abbuchungAb; liegt er schon in der Vergangenheit, sofort.
+     * Mehrfacher Aufruf (Stripe wiederholt Webhooks) legt kein zweites Abo an.
+     */
+    public function legeAboAn(string $setupIntentId, string $preisId, int $abbuchungAb, string $beschreibung, array $metadata): Subscription
+    {
+        $setup = $this->client()->setupIntents->retrieve($setupIntentId);
+
+        foreach ($this->client()->subscriptions->all(['customer' => $setup->customer, 'status' => 'all', 'limit' => 100])->data as $vorhanden) {
+            if (($vorhanden->metadata['membership_id'] ?? null) === $metadata['membership_id']) {
+                return $vorhanden;
+            }
+        }
+
+        $parameter = [
+            'customer' => $setup->customer,
+            'items' => [['price' => $preisId]],
+            'default_payment_method' => $setup->payment_method,
+            'off_session' => true,
+            'description' => $beschreibung,
+            'metadata' => $metadata,
+        ];
+
+        if ($abbuchungAb > time()) {
+            $parameter['trial_end'] = $abbuchungAb; // nur intern, Kunden sehen bei Stripe keinen Testzeitraum
+        }
+
+        return $this->client()->subscriptions->create($parameter, ['idempotency_key' => 'abo-sub-' . $setupIntentId . '-' . ($abbuchungAb > time() ? 'spaeter' : 'sofort')]);
+    }
+
+    /** "card", "sepa_debit", … – nur die Art des Zahlungsmittels. */
+    public function zahlungsart(string $subscriptionId): ?string
+    {
+        $sub = $this->client()->subscriptions->retrieve($subscriptionId, ['expand' => ['default_payment_method']]);
+
+        return $sub->default_payment_method->type ?? null;
+    }
+
+    /** Stripe-Kundennummer zu einer Zahlung (für Rückbuchungen). */
+    public function kundeZurZahlung(string $chargeId): ?string
+    {
+        $kunde = $this->client()->charges->retrieve($chargeId)->customer;
+
+        return is_string($kunde) ? $kunde : ($kunde->id ?? null);
     }
 
     /** Kündigung zu einem festen Zeitpunkt, ohne anteilige Gutschrift. */
@@ -149,7 +196,7 @@ class StripeAbo
 
         // zwischengespeicherte Preis-IDs verwerfen
         foreach (AboTarif::alle() as $t) {
-            Cache::forget('abo:stripe-price:' . AboTarif::lookupKey($t['laufzeit'], $t['umfang']) . ':' . AboTarif::preisCent($t['laufzeit'], $t['umfang']));
+            Cache::forget(self::preisCacheKey($t['laufzeit'], $t['umfang']));
         }
 
         return $ergebnis;

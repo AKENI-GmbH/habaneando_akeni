@@ -1,8 +1,13 @@
 @extends('emails.email')
 
 @section('content')
-    <p>Bei einer Mitgliedschaft ist eine Zahlung fehlgeschlagen. Stripe hat die Kundin bzw. den Kunden selbst informiert
-        und versucht es automatisch erneut. Bitte bei Bedarf nachfassen.</p>
+    <p>Bei einer Club-Mitgliedschaft ist eine Zahlung fehlgeschlagen.
+        @if ($m->status === \App\Models\Membership::ENDED)
+            Stripe hat das Abo deshalb beendet. Die Kundin bzw. der Kunde wurde per Mail informiert.
+        @else
+            Die Mitgliedschaft läuft weiter, der Beitrag ist offen. Von der Website geht keine Mail an die Kundin bzw. den Kunden.
+        @endif
+        Bitte in Stripe prüfen und bei Bedarf nachfassen.</p>
     <ul>
         <li><strong>Name:</strong> {{ $m->customer?->full_name ?? $m->kontakt_name }}</li>
         <li><strong>E-Mail:</strong> {{ $m->customer?->email ?? $m->kontakt_email }}</li>

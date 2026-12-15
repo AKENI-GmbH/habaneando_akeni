@@ -11,18 +11,14 @@ use Illuminate\Support\Collection;
  * Datumsregeln des Abomodells.
  *
  * - Startdatum = frühester Beginn der gewählten Kurse (R-23).
- * - Erste Abbuchung am Startdatum, danach monatlich am selben Tag (Stripe: trial_end = Startdatum,
- *   Entscheidung Jenny 14.12.2026). Abrechnungszeitpunkt ist 12:00 Uhr deutscher Zeit, damit
+ * - Erste Abbuchung am Startdatum, danach monatlich am selben Tag. Abrechnungszeitpunkt ist 12:00 Uhr deutscher Zeit, damit
  *   Sommer-/Winterzeit den Tag nicht verschiebt.
  * - Mindestlaufzeit endet am Tag vor „Start + Laufzeit“ (3 Monate ab 10.01. → bis 09.04.).
  * - Kündigung (R-25, docs/01-abo.md 1.5): innerhalb der Mindestlaufzeit → zum Ende der Mindestlaufzeit,
- *   danach → zum Ende des Folgemonats (Ende der Abrechnungsperiode nach der laufenden).
+ *   danach → zum Ende des laufenden Abrechnungsmonats (Jenny 15.12.2026; § 309 Nr. 9 BGB: höchstens ein Monat Frist).
  */
 class AboTermine
 {
-    /** Stripe Checkout verlangt, dass trial_end mindestens 48 Std. in der Zukunft liegt. */
-    public const TRIAL_MINDESTVORLAUF_STUNDEN = 49;
-
     public static function zone(): string
     {
         return (string) config('abo.zeitzone', 'Europe/Berlin');
@@ -50,18 +46,20 @@ class AboTermine
         return CarbonImmutable::create($start->year, $start->month, $start->day, 12, 0, 0, self::zone());
     }
 
-    /**
-     * Unix-Zeitstempel für Stripe `trial_end` oder null, wenn sofort abgebucht wird
-     * (Start heute oder in weniger als 48 Std.).
-     */
-    public static function trialEnde(CarbonImmutable $start, ?CarbonImmutable $jetzt = null): ?int
+    /** Zeitstempel der ersten Abbuchung, wenn der Start in der Zukunft liegt. null = Start heute, sofort abbuchen. */
+    public static function abbuchungsStart(CarbonImmutable $start, ?CarbonImmutable $jetzt = null): ?int
     {
-        $jetzt ??= CarbonImmutable::now();
-        $anker = self::abrechnungsAnker($start);
+        $heute = ($jetzt ?? CarbonImmutable::now())->setTimezone(self::zone())->toDateString();
 
-        return $anker->greaterThan($jetzt->addHours(self::TRIAL_MINDESTVORLAUF_STUNDEN))
-            ? $anker->getTimestamp()
-            : null;
+        return $start->toDateString() > $heute ? self::abrechnungsAnker($start)->getTimestamp() : null;
+    }
+
+    /** Beginnt die Mitgliedschaft, bevor die Widerrufsfrist (ab heute) abgelaufen ist? */
+    public static function startInWiderrufsfrist(CarbonImmutable $start): bool
+    {
+        $fristEnde = CarbonImmutable::now(self::zone())->addDays((int) config('abo.widerrufsfrist_tage', 14))->toDateString();
+
+        return $start->toDateString() <= $fristEnde;
     }
 
     /**
@@ -83,12 +81,12 @@ class AboTermine
         if ($jetzt->lessThan($mindestEnde)) {
             $cancelAt = $mindestEnde;
         } else {
-            // Ende der laufenden Periode suchen, dann eine Periode weiter (Folgemonat).
+            // Ende des laufenden Abrechnungsmonats suchen.
             $k = $m->laufzeit_monate;
             while ($grenze($k)->lessThanOrEqualTo($jetzt)) {
                 $k++;
             }
-            $cancelAt = $grenze($k + 1);
+            $cancelAt = $grenze($k);
         }
 
         return [

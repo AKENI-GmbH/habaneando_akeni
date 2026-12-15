@@ -58,7 +58,9 @@
                             @foreach ($section['menu'] as $item)
                                 <li></li>
                                 <a href="{{ $item['link'] }}"
-                                    class="text-sm leading-6 text-neutral-600 hover:text-neutral-900">{{ $item['label'] }}</a>
+                                    class="{{ !empty($item['button'])
+                                        ? 'inline-flex whitespace-nowrap rounded-md bg-white px-3 py-2 text-sm font-semibold text-red-600 ring-1 ring-inset ring-red-600 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600'
+                                        : 'text-sm leading-6 text-neutral-600 hover:text-neutral-900' }}">{{ $item['label'] }}</a>
                                 </li>
                             @endforeach
                         </ul>
@@ -67,10 +69,6 @@
             </div>
         </div>
         <div class="mt-16 border-t border-neutral-900/10 pt-8 sm:mt-20 lg:mt-24">
-            @if (config('abo.enabled'))
-                {{-- Abomodell: Kündigungsbutton nach § 312k BGB, muss von jeder Seite erreichbar sein --}}
-                <p class="mb-3 text-sm"><a href="{{ route('frontend.abo.kuendigen') }}" class="font-semibold text-neutral-700 underline hover:text-neutral-900">Verträge hier kündigen</a></p>
-            @endif
             <p class="text-xs leading-5 text-neutral-500">&copy; 2026 Salsa Tanzschule Habaneando. All rights reserved.</p>
         </div>
     </div>

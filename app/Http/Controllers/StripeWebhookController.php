@@ -15,7 +15,7 @@ use Stripe\Webhook;
 /**
  * POST /stripe/webhook – Stripe-Ereignisse fürs Abomodell (docs/01-abo.md 1.3).
  *
- * - Signatur wird immer geprüft (STRIPE_WEBHOOK_SECRET), sonst 400.
+ * - Signatur wird immer geprüft (ABO_STRIPE_WEBHOOK_SECRET), sonst 400.
  * - Idempotent: jede Event-ID wird in stripe_webhook_events gespeichert; doppelte Events → 200, nichts passiert.
  * - Verarbeitung + Event-ID in einer Transaktion: schlägt etwas fehl, antwortet der Endpunkt 500 und Stripe
  *   versucht es später erneut.
@@ -32,15 +32,16 @@ class StripeWebhookController extends Controller
         'customer.subscription.deleted',
         'invoice.paid',
         'invoice.payment_failed',
+        'charge.dispute.created',
     ];
 
     public function __invoke(Request $request, Mitgliedschaften $mitgliedschaften): Response
     {
-        $secret = (string) config('services.stripe.webhook_secret');
+        $secret = (string) config('abo.stripe.webhook_secret');
 
         if ($secret === '') {
-            Log::error('Stripe-Webhook: STRIPE_WEBHOOK_SECRET ist nicht gesetzt');
-            return response('Webhook nicht eingerichtet', 500);
+            Log::error('Stripe-Webhook: ABO_STRIPE_WEBHOOK_SECRET ist nicht gesetzt');
+            return response('Webhook nicht eingerichtet', 503);
         }
 
         try {
@@ -67,6 +68,7 @@ class StripeWebhookController extends Controller
                 match (true) {
                     str_starts_with($event->type, 'checkout.session.') => $mitgliedschaften->checkoutEreignis($objekt, $event->type),
                     str_starts_with($event->type, 'customer.subscription.') => $mitgliedschaften->subscriptionEreignis($objekt),
+                    $event->type === 'charge.dispute.created' => $mitgliedschaften->rueckbuchungsEreignis($objekt),
                     str_starts_with($event->type, 'invoice.') => $mitgliedschaften->rechnungsEreignis($objekt, $event->type),
                 };
             });

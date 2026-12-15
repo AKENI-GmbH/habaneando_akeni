@@ -1,7 +1,7 @@
 @extends('emails.email')
 
 @section('content')
-    <p>Eine Mitgliedschaft wurde im Kundenkonto gekündigt (in Stripe bereits zum Enddatum eingetragen):</p>
+    <p>Eine Club-Mitgliedschaft wurde im Kundenkonto gekündigt (in Stripe bereits zum Enddatum eingetragen):</p>
     <ul>
         <li><strong>Name:</strong> {{ $m->customer?->full_name ?? $m->kontakt_name }}</li>
         <li><strong>E-Mail:</strong> {{ $m->customer?->email ?? $m->kontakt_email }}</li>

@@ -9,7 +9,7 @@ class MembershipCourse extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['membership_id', 'course_id', 'added_at', 'removed_at'];
+    protected $fillable = ['membership_id', 'course_id', 'added_at', 'removed_at', 'course_subscription_id'];
 
     protected $casts = [
         'added_at' => 'datetime',

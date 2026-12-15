@@ -107,8 +107,10 @@ class AboAnmeldungTest extends TestCase
             ->assertSet('schritt', 'B')
             ->assertSee('Wähle deine Kurse')
             ->assertSee('Salsa · Anfänger')
-            ->assertSee('Fr 20–21 Uhr')
-            ->assertDontSee('Mo 18–19 Uhr');
+            ->assertSee(now()->addDays(7)->format('d.m.Y') . ' · 20-21 Uhr')
+            ->assertSee(now()->addDays(30)->format('d.m.Y') . ' · 20-21 Uhr')
+            ->assertDontSee(now()->subDays(10)->format('d.m.Y'))
+            ->assertDontSee('18-19 Uhr');
     }
 
     public function test_one_hour_allows_only_one_course(): void
@@ -204,6 +206,11 @@ class AboAnmeldungTest extends TestCase
             ->set('email', 'maria@example.org')
             ->set('agb', true)
             ->call('weiter')
+            ->assertHasErrors(['tanzrolle', 'sofortbeginn']) // Paarkurs, Start in 7 Tagen (Widerrufsfrist)
+            ->assertNoRedirect()
+            ->set('tanzrolle', 'frau')
+            ->set('sofortbeginn', true)
+            ->call('weiter')
             ->assertHasNoErrors()
             ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_feature');
 
@@ -225,6 +232,8 @@ class AboAnmeldungTest extends TestCase
             ->set('name', 'Maria Muster')
             ->set('email', 'maria@example.org')
             ->set('agb', true)
+            ->set('tanzrolle', 'frau')
+            ->set('sofortbeginn', true)
             ->call('weiter');
         DB::table('memberships')->update(['confirmed_at' => now(), 'status' => 'scheduled']);
 
