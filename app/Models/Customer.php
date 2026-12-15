@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\KundenPasswortLink;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
@@ -77,7 +77,13 @@ class Customer extends Authenticatable implements CanResetPassword
 
     public function sendPasswordResetNotification($token)
     {
-        $this->notify(new ResetPassword($token));
+        $this->notify(new KundenPasswortLink($token));
+    }
+
+    /** Link zum Passwort-Festlegen. Enthält nur die Kundennummer, keine E-Mail-Adresse (landet sonst in Verlauf und Logs). */
+    public function passwortLink(string $token): string
+    {
+        return route('password.reset', ['token' => $token, 'konto' => $this->id]);
     }
 
     public function clubMember()

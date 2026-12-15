@@ -21,7 +21,7 @@
 
             <x-input.group for="email" label="E-Mail-Adresse" :error="$errors->first('email')">
                 <x-input.text wire:model.lazy="email" required type="email"
-                    placeholder="Geben Sie Ihre E-Mail-Adresse ein" />
+                    placeholder="Gib deine E-Mail-Adresse ein" />
             </x-input.group>
 
             <button type="submit"

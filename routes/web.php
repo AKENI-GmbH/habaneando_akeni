@@ -44,7 +44,8 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/forgot-password', ForgotPassword::class)->middleware('guest')->name('password.request');
+// guest:customer = nur eingeloggte Kunden umleiten. „guest“ allein prüft den Admin-Login und schickte Admins zur Startseite.
+Route::get('/forgot-password', ForgotPassword::class)->middleware('guest:customer')->name('password.request');
 
 Route::get('/', HomeFrontPage::class)->name('frontend.home');
 Route::get('/team', TeamPage::class)->name('frontend.team');
@@ -57,7 +58,8 @@ Route::get('/gutsheine/{slug}', CouponSingle::class)->name('frontend.coupon.show
 Route::get('/privatunterricht', PrivateLessonPage::class)->name('frontend.private.lessons');
 Route::get('salsa-tanzschule/{slug}', DefaultPage::class)->name('frontend.page');
 
-Route::get('/reset-password/{token}', ResetPassword::class)->middleware('guest')->name('password.reset');
+// Immer erreichbar: Der Link aus der Mail muss auch gehen, wenn im Browser noch jemand eingeloggt ist.
+Route::get('/reset-password/{token}', ResetPassword::class)->name('password.reset');
 
 Route::get('/coupon/preview', [CouponController::class, 'preview'])->name('coupon.preview');
 

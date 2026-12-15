@@ -33,7 +33,7 @@ class EventPurchaseConfirmationEmail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Bestätigung Ihrer Buchung bei Salsa Tanzschule Habaneando',
+            subject: 'Bestätigung deiner Buchung bei der Salsa Tanzschule Habaneando',
         );
     }
 

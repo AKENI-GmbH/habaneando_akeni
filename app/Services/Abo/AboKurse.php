@@ -4,6 +4,7 @@ namespace App\Services\Abo;
 
 use App\Models\Course;
 use App\Models\Membership;
+use App\Support\Termin;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -199,10 +200,10 @@ class AboKurse
      */
     public static function terminText(Course $c): string
     {
-        $start = Carbon::parse($c->start_date);
-        $tag = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][$start->dayOfWeek];
+        // Rohwerte, weil das Kurs-Modell die Minuten abschneidet.
+        $roh = $c->getAttributes();
 
-        return "{$tag}, {$start->format('d.m.Y')} · " . self::uhrzeit($c, 'schedule_time_from') . '-' . self::uhrzeit($c, 'schedule_time_to') . ' Uhr';
+        return Termin::text($c->start_date, $roh['schedule_time_from'], $roh['schedule_time_to']);
     }
 
     /** Wie terminText, mit Ort: "Mo, 18.01.2027 · 18-19 Uhr · Studio, Brunckstraße 8, 67346 Speyer" (Mails, Konto, Admin). */
@@ -213,13 +214,5 @@ class AboKurse
             : 'Ort folgt';
 
         return self::terminText($c) . " · {$ort}";
-    }
-
-    /** "18" bzw. "18:30". Liest den Rohwert, weil das Kurs-Modell die Minuten abschneidet. */
-    private static function uhrzeit(Course $c, string $feld): string
-    {
-        $zeit = Carbon::parse($c->getAttributes()[$feld]);
-
-        return $zeit->format($zeit->minute === 0 ? 'G' : 'G:i');
     }
 }

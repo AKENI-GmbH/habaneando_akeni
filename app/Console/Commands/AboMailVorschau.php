@@ -106,7 +106,7 @@ class AboMailVorschau extends Command
 
         return [
             ['Anmeldung eingegangen (Bestätigung dauert)', 'Kunde', new AboAnmeldungEingegangen($this->beispiel(Membership::PENDING))],
-            ['Bestätigung Karte, Start später, neues Konto + Passwort festlegen', 'Kunde', new AboBestaetigung($zukunft, url('/reset-password/beispiel-token'))],
+            ['Bestätigung Karte, Start später, neues Konto + Passwort festlegen', 'Kunde', new AboBestaetigung($zukunft, url('/reset-password/beispiel-token?konto=12345'))],
             ['Bestätigung SEPA, Start heute, bestehendes Konto', 'Kunde', new AboBestaetigung($heute)],
             ['Neue Club-Mitgliedschaft', 'Schule', new AboSchuleNeu($zukunft)],
             ['Kündigung im Konto', 'Kunde', new AboKuendigungBestaetigung($gekuendigt)],

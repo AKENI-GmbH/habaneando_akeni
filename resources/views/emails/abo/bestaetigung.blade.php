@@ -28,8 +28,8 @@
     @if ($passwortLink)
         <p>Wir haben dir ein Kundenkonto angelegt. Dort siehst du deine Club-Mitgliedschaft und deine Kurse.
             Lege jetzt dein Passwort fest:</p>
-        <p><a href="{{ $passwortLink }}" style="display:inline-block;padding:10px 20px;background-color:rgb(220,38,38);color:#ffffff;border-radius:4px;text-decoration:none;">Passwort festlegen</a></p>
-        <p style="font-size:13px;color:#777;">Der Link ist 60 Minuten gültig. Danach kannst du auf der Anmeldeseite „Passwort vergessen“ nutzen.</p>
+        @include('emails._button', ['link' => $passwortLink, 'text' => 'Passwort festlegen'])
+        <p class="klein">Der Link ist 60 Minuten gültig. Danach kannst du auf der Anmeldeseite „Passwort vergessen“ nutzen.</p>
     @else
         <p><a href="{{ route('frontend.konto') }}">Zu deinem Konto</a></p>
     @endif

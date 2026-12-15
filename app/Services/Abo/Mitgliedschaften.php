@@ -584,7 +584,7 @@ class Mitgliedschaften
                 case 'neu':
                 case 'neu_mit_konto':
                     $link = $anlass === 'neu_mit_konto' && $m->customer
-                        ? route('password.reset', ['token' => Password::broker('customers')->createToken($m->customer), 'email' => $m->customer->email])
+                        ? $m->customer->passwortLink(Password::broker('customers')->createToken($m->customer))
                         : null;
                     Mail::to($m->kontakt_email)->send(new AboBestaetigung($m, $link));
                     Mail::to($schule)->send(new AboSchuleNeu($m));
