@@ -212,7 +212,7 @@ class Mitgliedschaften
     /** checkout.session.completed / async_payment_succeeded / async_payment_failed */
     public function checkoutEreignis(object $session, string $typ): void
     {
-        $m = $this->findeZuCheckout($session);
+        $m = $this->sperren($this->findeZuCheckout($session));
         if (!$m) {
             Log::warning('Abo-Webhook: keine Mitgliedschaft zur Checkout-Session', ['session' => $session->id ?? null, 'typ' => $typ]);
             return;
@@ -286,10 +286,10 @@ class Mitgliedschaften
     /** customer.subscription.created / updated / deleted */
     public function subscriptionEreignis(object $sub): void
     {
-        $m = Membership::where('stripe_subscription_id', $sub->id)->first();
+        $m = $this->sperren(Membership::where('stripe_subscription_id', $sub->id)->first());
 
         if (!$m && ($id = $sub->metadata->membership_id ?? null)) {
-            $m = Membership::find((int) $id);
+            $m = $this->sperren(Membership::find((int) $id));
             $m?->forceFill(['stripe_subscription_id' => $sub->id])->save();
         }
 
@@ -340,12 +340,12 @@ class Mitgliedschaften
             ?? ($invoice->parent->subscription_details->subscription ?? null);
         $subId = is_string($subId) ? $subId : ($subId->id ?? null);
 
-        $m = $subId ? Membership::where('stripe_subscription_id', $subId)->first() : null;
+        $m = $subId ? $this->sperren(Membership::where('stripe_subscription_id', $subId)->first()) : null;
 
         // Reihenfolge der Events ist bei Stripe nicht garantiert: ggf. über die Metadaten der Subscription zuordnen.
         if (!$m && $subId) {
             $id = $this->stripe->subscription($subId)->metadata->membership_id ?? null;
-            $m = $id ? Membership::find((int) $id) : null;
+            $m = $id ? $this->sperren(Membership::find((int) $id)) : null;
             $m?->forceFill(['stripe_subscription_id' => $subId])->save();
         }
 
@@ -359,6 +359,16 @@ class Mitgliedschaften
         } else {
             $this->zahlungFehlgeschlagen($m);
         }
+    }
+
+    /**
+     * Stripe schickt beim Abschluss mehrere Events gleichzeitig. Ohne Sperre sehen alle die Mitgliedschaft noch als
+     * unbestätigt und verschicken die Mails doppelt. Die Sperre gilt bis zum Ende der Webhook-Transaktion; wer wartet,
+     * bekommt danach den aktuellen Stand.
+     */
+    private function sperren(?Membership $m): ?Membership
+    {
+        return $m ? Membership::whereKey($m->id)->lockForUpdate()->first() : null;
     }
 
     private function findeZuCheckout(object $session): ?Membership

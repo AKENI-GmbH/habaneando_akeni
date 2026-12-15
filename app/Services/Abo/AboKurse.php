@@ -125,7 +125,72 @@ class AboKurse
             throw new AboFehler("Mit deinem Tarif kannst du {$limit} " . ($limit === 1 ? 'Kurs' : 'Kurse') . ' wählen.');
         }
 
+        foreach ($kurse as $i => $kurs) {
+            if ($anderer = self::ueberschneidung($kurs, $kurse->slice($i + 1))) {
+                throw new AboFehler(self::ueberschneidungText($kurs, $anderer));
+            }
+            if (self::startetZuWeitEntfernt($kurs, $kurse)) {
+                throw new AboFehler(self::startAbstandText());
+            }
+        }
+
         return $kurse->sortBy('start_date')->values();
+    }
+
+    /**
+     * Erster Kurs aus $andere, der am selben Wochentag zur selben Zeit läuft, solange beide Kurse stattfinden.
+     * Direkt aneinander (18-19 und 19-20 Uhr) ist erlaubt. Wochentag wie in der Anzeige aus dem Startdatum.
+     *
+     * @param iterable<Course> $andere
+     */
+    public static function ueberschneidung(Course $kurs, iterable $andere): ?Course
+    {
+        $daten = function (Course $c): array {
+            $start = Carbon::parse($c->start_date)->startOfDay();
+
+            return [
+                $start->dayOfWeek,
+                $start->toDateString(),
+                $c->end_date ? Carbon::parse($c->end_date)->toDateString() : '9999-12-31',
+                Carbon::parse($c->getAttributes()['schedule_time_from'])->format('H:i'),
+                Carbon::parse($c->getAttributes()['schedule_time_to'])->format('H:i'),
+            ];
+        };
+
+        [$tag, $start, $ende, $von, $bis] = $daten($kurs);
+
+        foreach ($andere as $c) {
+            [$tag2, $start2, $ende2, $von2, $bis2] = $daten($c);
+
+            if ($c->id !== $kurs->id && $tag === $tag2 && $start <= $ende2 && $start2 <= $ende && $von < $bis2 && $von2 < $bis) {
+                return $c;
+            }
+        }
+
+        return null;
+    }
+
+    /** Liegen die Starttermine zu weit auseinander (config abo.max_wochen_zwischen_starts)? */
+    public static function startetZuWeitEntfernt(Course $kurs, iterable $andere): bool
+    {
+        $start = Carbon::parse($kurs->start_date)->startOfDay();
+        $wochen = (int) config('abo.max_wochen_zwischen_starts');
+
+        return collect($andere)->contains(function (Course $c) use ($start, $wochen) {
+            $s = Carbon::parse($c->start_date)->startOfDay();
+
+            return $s->gt($start->copy()->addWeeks($wochen)) || $s->lt($start->copy()->subWeeks($wochen));
+        });
+    }
+
+    public static function startAbstandText(): string
+    {
+        return 'Deine Kurse müssen innerhalb von ' . config('abo.max_wochen_zwischen_starts') . ' Wochen starten. Bitte wähle einen anderen Termin.';
+    }
+
+    public static function ueberschneidungText(Course $a, Course $b): string
+    {
+        return "{$a->name} und {$b->name} finden zur selben Zeit statt. Bitte wähle einen anderen Termin.";
     }
 
     /**

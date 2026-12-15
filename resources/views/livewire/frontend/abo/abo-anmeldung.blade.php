@@ -122,8 +122,8 @@
                                 class="mt-2 block min-h-12 w-full rounded-md border-0 bg-red-50/60 py-2 pl-3 pr-8 text-sm font-semibold text-neutral-900 ring-1 ring-inset ring-neutral-200 focus:ring-2 focus:ring-red-700">
                                 <option value="">Termin wählen</option>
                                 @forelse ($karte['termine'] as $t)
-                                    <option value="{{ $t['id'] }}" @disabled($t['ausgebucht'])>
-                                        {{ $t['text'] }}{{ $t['ausgebucht'] ? ' (ausgebucht)' : '' }}
+                                    <option value="{{ $t['id'] }}" @disabled($t['gesperrt'])>
+                                        {{ $t['text'] }}{{ $t['gesperrt'] ? ' (' . $t['gesperrt'] . ')' : '' }}
                                     </option>
                                 @empty
                                     <option value="" disabled>Zurzeit keine Termine</option>
@@ -133,6 +133,12 @@
                     </div>
                 @endforeach
             </div>
+            @if ($this->kursLimit !== 1)
+                <p class="mt-3 text-sm text-neutral-600">
+                    Deine Kurse müssen innerhalb von {{ config('abo.max_wochen_zwischen_starts') }} Wochen starten, weil dein Beitrag ab dem ersten Kurs gilt.
+                    Für einen anderen Zeitraum stell deine Kurse zuerst zurück auf „Termin wählen“.
+                </p>
+            @endif
             <p class="mt-3 text-sm text-neutral-500">Kursplätze nach Verfügbarkeit.</p>
         @endif
 
@@ -207,7 +213,7 @@
                     <h3 class="font-semibold text-neutral-900">Deine Auswahl</h3>
                     <ul class="mt-2 space-y-1 text-sm text-neutral-700">
                         @foreach ($gewaehlt as $k)
-                            <li><strong>{{ $k['kurz'] }}:</strong> {{ $k['termin'] }}</li>
+                            <li><strong>{{ $k['name'] }}:</strong> {{ $k['termin'] }}</li>
                         @endforeach
                     </ul>
                     <p class="mt-3 text-sm text-neutral-600">

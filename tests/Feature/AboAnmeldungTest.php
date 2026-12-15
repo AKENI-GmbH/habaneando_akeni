@@ -38,7 +38,7 @@ class AboAnmeldungTest extends TestCase
                 $kurse[$k['subcategory_id']][] = DB::table('courses')->insertGetId([
                     'course_id' => "T{$i}{$tage}", 'name' => $k['kurz'] . ' A1', 'slug' => "k-{$i}-{$tage}",
                     'location_id' => $locationId, 'subcategory_id' => $k['subcategory_id'], 'teacher1_id' => $teacherId,
-                    'schedule_day' => 'Freitag', 'schedule_time_from' => '20:00', 'schedule_time_to' => '21:00',
+                    'schedule_day' => 'Freitag', 'schedule_time_from' => [20, 21, 19][$i] . ':00', 'schedule_time_to' => [21, 22, 20][$i] . ':00', // nacheinander, nicht gleichzeitig
                     'start_date' => $now->copy()->addDays($tage)->toDateString(),
                     'end_date' => $now->copy()->addDays($tage + 42)->toDateString(),
                     'status' => true, 'created_at' => $now, 'updated_at' => $now,

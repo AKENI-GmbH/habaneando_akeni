@@ -154,6 +154,20 @@ class AboAnmeldung extends Component
                 $this->addError('auswahl', 'Dieser Termin ist nicht buchbar. Bitte wähle einen anderen.');
                 return;
             }
+
+            $andere = $this->gewaehlteModelle()->where('subcategory_id', '!=', $sid);
+
+            if (AboKurse::startetZuWeitEntfernt($kurs, $andere)) {
+                $this->auswahl[$sid] = null;
+                $this->addError('auswahl', AboKurse::startAbstandText());
+                return;
+            }
+
+            if ($anderer = AboKurse::ueberschneidung($kurs, $andere)) {
+                $this->auswahl[$sid] = null;
+                $this->addError('auswahl', AboKurse::ueberschneidungText($kurs, $anderer));
+                return;
+            }
         }
 
         $this->auswahl[$sid] = $courseId;
@@ -195,14 +209,26 @@ class AboAnmeldung extends Component
     public function kursKarten(): array
     {
         $karten = [];
+        $gewaehlt = $this->gewaehlteModelle();
 
         foreach (config('abo.kurse') as $kurs) {
             $termine = AboKurse::termine((int) $kurs['subcategory_id'])
-                ->map(fn (Course $c) => [
-                    'id' => $c->id,
-                    'text' => AboKurse::terminText($c),
-                    'ausgebucht' => AboKurse::istVoll($c),
-                ])
+                ->map(function (Course $c) use ($gewaehlt) {
+                    $andere = $gewaehlt->where('subcategory_id', '!=', $c->subcategory_id);
+                    $gleichzeitig = AboKurse::ueberschneidung($c, $andere);
+
+                    return [
+                        'id' => $c->id,
+                        'text' => AboKurse::terminText($c),
+                        // Warum der Termin nicht wählbar ist (null = wählbar)
+                        'gesperrt' => match (true) {
+                            AboKurse::istVoll($c) => 'ausgebucht',
+                            $gleichzeitig !== null => 'gleichzeitig mit ' . $gleichzeitig->name,
+                            AboKurse::startetZuWeitEntfernt($c, $andere) => 'startet zu weit entfernt',
+                            default => null,
+                        },
+                    ];
+                })
                 ->all();
 
             $karten[] = $kurs + ['termine' => $termine, 'bild' => $this->kategorieBild($kurs['kategorie_slug'])];
@@ -230,14 +256,12 @@ class AboAnmeldung extends Component
     /** Gewählte Kurse mit Termin, sortiert nach Startdatum. */
     public function gewaehlteKurse(): array
     {
-        $titel = collect(config('abo.kurse'))->keyBy('subcategory_id');
-
         return Course::whereIn('id', array_filter($this->auswahl))
             ->whereIn('subcategory_id', AboKurse::unterkategorien())
             ->orderBy('start_date')
             ->get()
             ->map(fn (Course $c) => [
-                'kurz' => $titel[$c->subcategory_id]['kurz'] ?? $c->name,
+                'name' => $c->name,
                 'termin' => AboKurse::terminText($c),
                 'start' => Carbon::parse($c->start_date),
             ])

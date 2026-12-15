@@ -75,6 +75,10 @@ return [
     // Vorauswahl beim Öffnen (wie im Entwurf: 12 Monate, 2 Std.)
     'vorauswahl' => ['laufzeit' => 12, 'umfang' => '2h'],
 
+    // Alle gewählten Kurse müssen innerhalb so vieler Wochen starten (Jenny 15.12.2026). Der volle Beitrag läuft ab dem
+    // ersten Kurs, sonst zahlt man lange für einen Kurs, der noch nicht begonnen hat.
+    'max_wochen_zwischen_starts' => 4,
+
     // Kurskarten in Schritt B. Termine kommen aus den vorhandenen Kursen dieser Unterkategorie
     // (course_subcategories.id), nur aktive Kurse mit Start ab heute.
     // paarkurs: „Ich tanze als Frau/Mann“ ist Pflicht. standard_rolle: so zählt der Kursplatz ohne diese Angabe.
