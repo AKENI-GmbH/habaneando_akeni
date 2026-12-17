@@ -9,13 +9,48 @@
         <img src="{{ env('DO_CDN') . '/' . $header->cover }} " alt=""
             class="absolute inset-0 -z-10 h-full w-full object-cover">
     @else
-        <div class="absolute inset-0 -z-10">
-            <div class="aspect-w-16 aspect-h-9">
-                <iframe
-                    src="https://www.youtube.com/embed/{{ $header->videoId }}?autoplay=1&mute=1&controls=0&loop=1&playlist={{ $header->videoId }}"
-                    frameborder="0" allowfullscreen class="absolute inset-0 w-full h-full"></iframe>
+        {{-- Das Video kommt von YouTube und lädt erst nach der Marketing-Zustimmung (Cookiebot).
+             Bis dahin ist das Titelbild zu sehen und es geht keine Anfrage an YouTube. --}}
+        @if ($header->cover)
+            <img src="{{ env('DO_CDN') . '/' . $header->cover }}" alt=""
+                class="absolute inset-0 -z-10 h-full w-full object-cover">
+        @endif
+        @if ($header->videoId)
+            <div class="absolute inset-0 -z-10" wire:ignore>
+                <div class="aspect-w-16 aspect-h-9"
+                    data-video-nach-zustimmung="https://www.youtube-nocookie.com/embed/{{ $header->videoId }}?autoplay=1&mute=1&controls=0&loop=1&playlist={{ $header->videoId }}"></div>
             </div>
-        </div>
+            @once
+                <script data-cookieconsent="ignore">
+                    (function () {
+                        function abgleichen() {
+                            var erlaubt = !!(window.Cookiebot && window.Cookiebot.consent && window.Cookiebot.consent.marketing);
+
+                            document.querySelectorAll('[data-video-nach-zustimmung]').forEach(function (platz) {
+                                if (!erlaubt) {
+                                    platz.replaceChildren();
+                                    return;
+                                }
+                                if (platz.querySelector('iframe')) return;
+
+                                var video = document.createElement('iframe');
+                                video.src = platz.dataset.videoNachZustimmung;
+                                video.title = 'Video im Kopfbereich';
+                                video.allow = 'autoplay';
+                                video.referrerPolicy = 'strict-origin-when-cross-origin';
+                                video.className = 'absolute inset-0 h-full w-full border-0';
+                                platz.appendChild(video);
+                            });
+                        }
+
+                        ['CookiebotOnConsentReady', 'CookiebotOnAccept', 'CookiebotOnDecline'].forEach(function (ereignis) {
+                            window.addEventListener(ereignis, abgleichen);
+                        });
+                        abgleichen();
+                    })();
+                </script>
+            @endonce
+        @endif
     @endif
 
     @if ($header->overlay)

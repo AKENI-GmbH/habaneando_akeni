@@ -1,3 +1,4 @@
+@php $cmpViaGtm = config('services.tracking.cmp_via_gtm') && config('services.tracking.gtm_id'); @endphp
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
@@ -7,6 +8,8 @@
     {{-- Consent-Mode-Default + Google Tag Manager: muss vor allem anderen stehen --}}
     @include('partials.tracking.head')
 
+    {{-- Cookie-Banner, Ads-Tag und Meta-Pixel kommen entweder von hier oder aus dem GTM, nie von beiden (TRACKING_CMP_VIA_GTM). --}}
+    @unless ($cmpViaGtm)
     <!-- Cookiebot -->
     <script id="Cookiebot" src="https://consent.cookiebot.com/uc.js" data-cbid="068f8454-d3b3-4ce1-96a8-15597bb068ab"
         data-blockingmode="manual" type="text/javascript"></script>
@@ -25,6 +28,7 @@
     gtag('config', 'AW-18587260157');
     </script>
     @endif
+    @endunless
 
     <title>{{ config('app.name', 'Habaneando') }} @yield('title')</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
@@ -36,22 +40,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <!--[if IE]><meta http-equiv='X-UA-Compatible' content='IE=edge,chrome=1'><![endif]-->
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Inter:wght@400;500;600;700;800&family=Lexend:wght@400;500;600;700&display=swap"
-        rel="stylesheet" />
-
-    <!-- Swiper -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.css" />
-    <script src="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.js"></script>
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.0.7/dist/css/splide.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.0.7/dist/js/splide.min.js"></script>
-
-
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     @yield('css')
 
+    @unless ($cmpViaGtm)
     <!-- Meta Pixel Code (lädt erst nach Einwilligung in Marketing-Cookies) -->
     <script type="text/plain" data-cookieconsent="marketing">
     !function(f,b,e,v,n,t,s)
@@ -69,6 +62,7 @@
     src="https://www.facebook.com/tr?id=943019884932462&ev=PageView&noscript=1"
     /></noscript>
     <!-- End Meta Pixel Code -->
+    @endunless
 </head>
 
 <body>

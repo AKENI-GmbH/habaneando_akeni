@@ -51,10 +51,14 @@ return [
     |              bestehenden Probestunden-Conversion. Erst auf false setzen,
     |              wenn das Google-Ads-Tag in GTM eingerichtet und getestet ist,
     |              sonst wird doppelt gezählt bzw. gar nicht gemessen.
+    | cmp_via_gtm: Cookie-Banner (Cookiebot), Meta-Pixel und Google Ads kommen aus dem GTM statt aus dem Code.
+    |              Erst auf true setzen, wenn der GTM-Container fertig und veröffentlicht ist
+    |              (docs/tracking/GTM-ANLEITUNG.md). Braucht gtm_id, sonst bleibt alles im Code.
     */
     'tracking' => [
         'gtm_id' => env('GTM_ID', 'GTM-TBVND5MR'),
         'legacy_gtag' => (bool) env('TRACKING_LEGACY_GTAG', true),
+        'cmp_via_gtm' => (bool) env('TRACKING_CMP_VIA_GTM', false),
         'google_ads_id' => 'AW-18587260157',
     ],
 

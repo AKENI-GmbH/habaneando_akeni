@@ -1,6 +1,3 @@
-<!-- Include Alpine.js (if not already included) -->
-<script src="//unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
-
 <div x-data="teamModal()" class="relative">
     <x-hero :title="$page->name" :header="$page->header" />
 

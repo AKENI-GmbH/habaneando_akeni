@@ -23,6 +23,11 @@
     gtag('set', 'url_passthrough', false);
 </script>
 @if (config('services.tracking.gtm_id'))
+    @if (config('services.tracking.cmp_via_gtm'))
+    {{-- Signal an den GTM: Cookiebot und Meta-Pixel dürfen dort laufen. Ohne dieses Signal bleiben sie im GTM aus,
+         damit nie beide Varianten gleichzeitig laden (Variable „Schalter Banner über GTM“, docs/tracking/GTM-ANLEITUNG.md). --}}
+    <script data-cookieconsent="ignore">window.cmpViaGtm = true;</script>
+    @endif
     <!-- Google Tag Manager -->
     <script data-cookieconsent="ignore">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],

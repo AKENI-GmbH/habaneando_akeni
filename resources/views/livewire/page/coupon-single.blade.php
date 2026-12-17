@@ -9,8 +9,8 @@
 
             <div class="lg:col-span-4 lg:row-end-1">
                 <div class="aspect-h-3 aspect-w-4 overflow-hidden rounded-lg bg-neutral-100">
-                    <img src="https://images.pexels.com/photos/1775115/pexels-photo-1775115.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1"
-                        alt="Sample of 30 icons with friendly and fun details in outline, filled, and brand color styles."
+                    <img src="{{ asset('images/gutschein.jpg') }}"
+                        alt=""
                         class="object-cover object-center">
                 </div>
             </div>

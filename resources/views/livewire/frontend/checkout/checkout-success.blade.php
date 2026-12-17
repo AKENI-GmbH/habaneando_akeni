@@ -25,8 +25,8 @@
         @include('partials.tracking.datalayer-event', ['payload' => $trackingEvent])
     @endif
 
-    {{-- ALT: direkte gtag-Conversion; entfällt mit TRACKING_LEGACY_GTAG=false --}}
-    @if (!empty($adsConversion) && config('services.tracking.legacy_gtag'))
+    {{-- ALT: direkte gtag-Conversion; entfällt mit TRACKING_LEGACY_GTAG=false oder TRACKING_CMP_VIA_GTM=true --}}
+    @if (!empty($adsConversion) && config('services.tracking.legacy_gtag') && !(config('services.tracking.cmp_via_gtm') && config('services.tracking.gtm_id')))
         <!-- Google Ads: Conversion Schnupperstunde (lädt erst nach Einwilligung in Marketing-Cookies) -->
         <script type="text/plain" data-cookieconsent="marketing">
             gtag('event', 'conversion', {
