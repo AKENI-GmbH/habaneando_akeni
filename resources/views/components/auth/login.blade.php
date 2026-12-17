@@ -3,11 +3,11 @@
     <p class="text-neutral-600 mt-0 pt-0">{{ $title }}</p>
 
     @if (session()->has('error'))
-        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+        <div class="bg-red-100 border border-red-800 text-red-800 px-4 py-3 rounded relative" role="alert">
             <strong class="font-bold">Achtung!</strong>
             <span class="block sm:inline"> {{ session('error') }}</span>
             <span class="absolute top-0 bottom-0 right-0 px-4 py-3">
-                <svg class="fill-current h-6 w-6 text-red-500" role="button" xmlns="http://www.w3.org/2000/svg"
+                <svg class="fill-current h-6 w-6 text-red-800" role="button" xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 20 20">
                     <title>Schließen</title>
                     <path
@@ -26,14 +26,16 @@
         <x-input.text type="password" wire:model.defer="login.password" placeholder="Passwort" required />
     </x-input.group>
 
-    <button class="bg-red-500 w-full text-white py-2 px-4 rounded hover:bg-red-600" type="submit">Login</button>
+    <x-formularschutz :fangfeld="false" />
+
+    <button class="min-h-11 bg-red-800 w-full text-white py-2 px-4 rounded hover:bg-red-700" type="submit">Login</button>
 
     <p class="mt-10 text-center text-sm text-neutral-500">
         Noch kein Konto?
-        <a href="{{ route('frontend.register') }}" class="font-semibold leading-6 text-red-600 hover:text-red-500">Konto
+        <a href="{{ route('frontend.register') }}" class="font-semibold leading-6 text-red-800 hover:text-red-700">Konto
             erstellen</a>
 
-        <a href="{{ route('password.request') }}" class="font-medium block text-black hover:text-red-500">Passwort
+        <a href="{{ route('password.request') }}" class="font-medium block text-black hover:text-red-700">Passwort
             vergessen?</a>
     </p>
 

@@ -13,7 +13,7 @@
     <div {{ $attributes->merge(['class' => '']) }}>
         <label for="{{ $for }}" class="block text-sm font-medium leading-5 text-neutral-700 mb-2">{{ $label }}
             @if ($required)
-                <span class="text-red-700 font-bold text-base">*</span>
+                <span class="text-red-800 font-bold text-base">*</span>
             @endif
         </label>
 
@@ -21,7 +21,7 @@
             {{ $slot }}
 
             @if ($error)
-                <div class="mt-1 text-red-500 text-sm">{{ $error }}</div>
+                <div class="mt-1 text-red-800 text-sm">{{ $error }}</div>
             @endif
 
             @if ($helpText)
@@ -40,7 +40,7 @@
             {{ $slot }}
 
             @if ($error)
-                <div class="mt-1 text-red-500 text-sm">{{ $error }}</div>
+                <div class="mt-1 text-red-800 text-sm">{{ $error }}</div>
             @endif
 
             @if ($helpText)

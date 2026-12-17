@@ -4,9 +4,9 @@
         $label =
             "Mit der Anmeldung akzeptiere ich die <a target='_blank' href='" .
             route('frontend.page', 'agb') .
-            "' class='text-red-600 hover:text-red-800'>Allgemeinen Geschäftsbedingungen (AGBs)</a> und die <a target='_blank' href='" .
+            "' class='text-red-800 hover:text-red-800'>Allgemeinen Geschäftsbedingungen (AGBs)</a> und die <a target='_blank' href='" .
             route('frontend.page', 'datenschutz') .
-            "' class='text-red-600 hover:text-red-800'>Datenschutzbestimmungen</a>.";
+            "' class='text-red-800 hover:text-red-800'>Datenschutzbestimmungen</a>.";
     @endphp
 
 
@@ -66,7 +66,7 @@
                                         <labelj
                                             class="relative flex items-center cursor-pointer border-none p-4 focus:outline-none {{ $selectedRate == $rate->id ? 'bg-red-100' : '' }}">
                                             <input wire:model.lazy="selectedRate" type="radio" value="{{ $rate->id }}"
-                                                class="h-4 w-4 cursor-pointer text-red-600 border-neutral-300 focus:ring-red-600">
+                                                class="h-4 w-4 cursor-pointer text-red-800 border-neutral-300 focus:ring-red-800">
                                             <span class="ml-3 flex flex-col">
                                                 <span id="rate-{{ $loop->index }}-label"
                                                     class="block text-base font-regular text-neutral-900">{{ $rate->name }}
@@ -79,7 +79,7 @@
 
                                 <!-- Buy Plan Button -->
                                 <a href="#" wire:click.prevent="purchasePlan({{ $selectedRate }})"
-                                    class="block mt-4 rounded-md py-2 px-3 text-sm font-semibold leading-6 text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring focus:ring-red-500 focus:ring-opacity-50">
+                                    class="block mt-4 rounded-md py-2 px-3 text-sm font-semibold leading-6 text-white bg-red-800 hover:bg-red-700 focus:outline-none focus:ring focus:ring-red-800 focus:ring-opacity-50">
                                     Anmelden
                                 </a>
 
@@ -211,7 +211,7 @@
 
                                 <div class="mt-6 flex items-center justify-end gap-x-6">
                                     <button type="submit"
-                                        class="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:bg-neutral-400"
+                                        class="rounded-md bg-red-800 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800 disabled:bg-neutral-400"
                                         @if (!$termsAccepted) disabled @endif>
                                         Mitgliedschaft Erstellen
                                     </button>
@@ -231,7 +231,7 @@
             <div class="mt-10 p-5 flex items-center justify-center mx-auto w-full max-w-96 lg:w-136">
                 <div>
                     <h2 class="text-base mb-0 pb-0">Einloggen</h2>
-                    <x-auth.login title="Melden Sie sich an, um diesen Kurs zu buchen" />
+                    <x-auth.login title="Melde dich an, um diesen Kurs zu buchen" />
                 </div>
             </div>
         @endauth

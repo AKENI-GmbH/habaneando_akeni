@@ -27,9 +27,9 @@
 
                 <div class="mt-10 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
                     <button type="button"
-                        class="flex w-full items-center justify-center rounded-md border border-transparent bg-red-600 px-8 py-3 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-neutral-50">Zahlen {{ number_format($coupon->amount, 0, ',', '.') }},-€</button>
+                        class="flex w-full items-center justify-center rounded-md border border-transparent bg-red-800 px-8 py-3 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-800 focus:ring-offset-2 focus:ring-offset-neutral-50">Zahlen {{ number_format($coupon->amount, 0, ',', '.') }},-€</button>
                     <a target="_blank" href="{{ route('coupon.preview') }}"
-                        class="flex w-full items-center justify-center rounded-md border border-transparent bg-red-50 px-8 py-3 text-base font-medium text-red-700 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-neutral-50">Preview</a>
+                        class="flex w-full items-center justify-center rounded-md border border-transparent bg-red-50 px-8 py-3 text-base font-medium text-red-800 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-800 focus:ring-offset-2 focus:ring-offset-neutral-50">Preview</a>
                 </div>
 
             </div>

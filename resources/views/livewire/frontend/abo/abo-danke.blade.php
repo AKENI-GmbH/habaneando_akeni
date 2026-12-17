@@ -1,7 +1,7 @@
 <div id="abo-flow" class="bg-neutral-50 pb-24"
     @if ($m && $stand !== 'bestaetigt' && $abfragen < 40) wire:poll.4s="aktualisiere" @endif>
     <style>
-        body:has(#abo-flow) .fixed.bottom-6 { display: none; }
+        body:has(#abo-flow) .fixed.bottom-6, body:has(#abo-flow) .fixed.bottom-20 { display: none; }
     </style>
 
     {{-- Kopfbereich wie in der Anmeldestrecke --}}
@@ -20,7 +20,7 @@
             <div class="py-6 text-center">
                 <h2 class="text-3xl font-bold text-neutral-900">Danke!</h2>
                 <p class="mt-3 text-neutral-700">Wir konnten deine Anmeldung gerade nicht anzeigen. Du bekommst eine E-Mail, sobald sie bestätigt ist.
-                    Bei Fragen erreichst du uns unter <a href="mailto:info@habaneando.com" class="text-red-700 underline">info@habaneando.com</a>.</p>
+                    Bei Fragen erreichst du uns unter <a href="mailto:info@habaneando.com" class="text-red-800 underline">info@habaneando.com</a>.</p>
             </div>
         @else
             <div class="py-6 text-center">
@@ -70,7 +70,7 @@
             @endguest
 
             <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-                <a href="{{ route('frontend.konto', ['tab' => 'mitgliedschaft']) }}" class="flex min-h-12 flex-1 items-center justify-center rounded-lg bg-red-700 px-6 text-lg font-semibold text-white hover:bg-red-600">@auth('customer') Zu meinem Konto @else Zum Login @endauth</a>
+                <a href="{{ route('frontend.konto', ['tab' => 'mitgliedschaft']) }}" class="flex min-h-12 flex-1 items-center justify-center rounded-lg bg-red-800 px-6 text-lg font-semibold text-white hover:bg-red-700">@auth('customer') Zu meinem Konto @else Zum Login @endauth</a>
                 <a href="{{ route('frontend.home') }}" class="flex min-h-12 flex-1 items-center justify-center rounded-lg bg-white px-6 text-lg font-semibold text-neutral-900 ring-1 ring-neutral-300 hover:bg-neutral-50">Zur Startseite</a>
             </div>
         @endif

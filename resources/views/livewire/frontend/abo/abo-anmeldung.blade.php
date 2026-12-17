@@ -9,7 +9,7 @@
     x-on:abo-schritt.window="document.getElementById('abo-fortschritt').scrollIntoView({ behavior: 'smooth' })">
     {{-- Schwebende Kontakt-Buttons (Kalender/Telefon) nur auf dieser Seite ausblenden: sie würden die Preisleiste verdecken --}}
     <style>
-        body:has(#abo-flow) .fixed.bottom-6 { display: none; }
+        body:has(#abo-flow) .fixed.bottom-6, body:has(#abo-flow) .fixed.bottom-20 { display: none; }
         [x-cloak] { display: none !important; }
     </style>
 
@@ -35,8 +35,8 @@
                             aria-hidden="true"></span>
                     @endif
                     <button type="button" @if ($erledigt && $schritt !== 'D') wire:click="geheZu('{{ $key }}')" @else disabled @endif
-                        class="relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-base font-semibold
-                            {{ $erledigt ? 'bg-green-700 text-white' : ($aktiv ? 'bg-red-700 text-white' : 'bg-neutral-100 text-neutral-500 ring-1 ring-neutral-200') }}"
+                        class="relative z-10 flex h-11 w-11 items-center justify-center rounded-full text-base font-semibold
+                            {{ $erledigt ? 'bg-green-700 text-white' : ($aktiv ? 'bg-red-800 text-white' : 'bg-neutral-100 text-neutral-500 ring-1 ring-neutral-200') }}"
                         @if ($aktiv) aria-current="step" @endif aria-label="Schritt {{ $key }}: {{ $label }}">
                         @if ($erledigt)
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
@@ -44,7 +44,7 @@
                             {{ $key }}
                         @endif
                     </button>
-                    <span class="mt-2 text-xs font-semibold sm:text-sm {{ $erledigt ? 'text-green-700' : ($aktiv ? 'text-red-700' : 'text-neutral-600') }}">{{ $label }}</span>
+                    <span class="mt-2 text-xs font-semibold sm:text-sm {{ $erledigt ? 'text-green-700' : ($aktiv ? 'text-red-800' : 'text-neutral-600') }}">{{ $label }}</span>
                 </li>
             @endforeach
         </ol>
@@ -78,7 +78,7 @@
                             <span class="font-semibold text-neutral-900">
                                 {{ $laufzeitLabel }}
                                 @if ($monate === 12)
-                                    <span class="mt-0.5 block w-fit rounded-full bg-red-700 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">Preisempfehlung</span>
+                                    <span class="mt-0.5 block w-fit rounded-full bg-red-800 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">Preisempfehlung</span>
                                 @endif
                             </span>
                             @foreach ($umfaenge as $key => $u)
@@ -87,7 +87,7 @@
                                     wire:click="waehleTarif({{ $monate }}, '{{ $key }}')"
                                     aria-label="{{ $laufzeitLabel }}, {{ $u['kurz'] }}: {{ config('abo.preise')[$monate][$key] }} Euro pro Monat"
                                     class="min-h-12 rounded-md text-lg font-bold transition
-                                        {{ $gewaehlt ? 'bg-red-700 text-white shadow' : 'text-neutral-900 hover:bg-red-100' }}">
+                                        {{ $gewaehlt ? 'bg-red-800 text-white shadow' : 'text-neutral-900 hover:bg-red-100' }}">
                                     {{ config('abo.preise')[$monate][$key] }} €
                                 </button>
                             @endforeach
@@ -113,13 +113,13 @@
                 @foreach ($karten as $karte)
                     @php $sid = $karte['subcategory_id']; $aktivKarte = !empty($auswahl[$sid]); @endphp
                     <div wire:key="karte-{{ $sid }}"
-                        class="flex gap-4 rounded-lg border bg-white p-3 {{ $aktivKarte ? 'border-red-300 ring-1 ring-red-200' : 'border-neutral-200' }}">
+                        class="flex gap-4 rounded-lg border bg-white p-3 {{ $aktivKarte ? 'border-red-100 ring-1 ring-red-200' : 'border-neutral-200' }}">
                         <img src="{{ $karte['bild'] }}" alt="" class="h-20 w-20 shrink-0 rounded-md object-cover sm:h-24 sm:w-40">
                         <div class="min-w-0 flex-1">
                             <h3 class="text-lg font-bold text-neutral-900">{{ $karte['titel'] }}</h3>
                             <label for="termin-{{ $sid }}" class="sr-only">Termin für {{ $karte['titel'] }} wählen</label>
                             <select id="termin-{{ $sid }}" wire:model.live="auswahl.{{ $sid }}"
-                                class="mt-2 block min-h-12 w-full rounded-md border-0 bg-red-50/60 py-2 pl-3 pr-8 text-sm font-semibold text-neutral-900 ring-1 ring-inset ring-neutral-200 focus:ring-2 focus:ring-red-700">
+                                class="mt-2 block min-h-12 w-full rounded-md border-0 bg-red-50/60 py-2 pl-3 pr-8 text-sm font-semibold text-neutral-900 ring-1 ring-inset ring-neutral-200 focus:ring-2 focus:ring-red-800">
                                 <option value="">Termin wählen</option>
                                 @forelse ($karte['termine'] as $t)
                                     <option value="{{ $t['id'] }}" @disabled($t['gesperrt'])>
@@ -163,7 +163,7 @@
                     @unless ($eingeloggt)
                         <p class="mb-3 text-sm text-neutral-600">
                             Schon Kundin oder Kunde bei uns?
-                            <a href="{{ route('frontend.abo.login') }}" class="font-semibold text-red-700 underline">Anmelden</a>
+                            <a href="{{ route('frontend.abo.login') }}" class="font-semibold text-red-800 underline">Anmelden</a>
                             – sonst legen wir dein Konto nach der Zahlung automatisch an.
                         </p>
                     @endunless
@@ -172,38 +172,38 @@
                         <div>
                             <label for="name" class="block text-sm text-neutral-600">Vor- und Nachname</label>
                             <input id="name" type="text" wire:model="name" autocomplete="name"
-                                class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700">
-                            @error('name') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                                class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800">
+                            @error('name') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label for="email" class="block text-sm text-neutral-600">E-Mail</label>
                             <input id="email" type="email" wire:model="email" autocomplete="email" @readonly($eingeloggt)
-                                class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700 read-only:bg-neutral-100 read-only:text-neutral-600">
+                                class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800 read-only:bg-neutral-100 read-only:text-neutral-600">
                             @error('email')
-                                <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                                <p class="mt-1 text-sm text-red-800">{{ $message }}</p>
                                 @if ($kontoVorhanden)
-                                    <a href="{{ route('frontend.abo.login') }}" class="mt-2 inline-flex min-h-11 items-center rounded-md bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-600">Jetzt anmelden</a>
+                                    <a href="{{ route('frontend.abo.login') }}" class="mt-2 inline-flex min-h-11 items-center rounded-md bg-red-800 px-4 text-sm font-semibold text-white hover:bg-red-700">Jetzt anmelden</a>
                                 @endif
                             @enderror
                         </div>
                         <div class="sm:col-span-2">
                             <label for="telefon" class="block text-sm text-neutral-600">Telefon <span class="text-neutral-400">(optional)</span></label>
                             <input id="telefon" type="tel" wire:model="telefon" autocomplete="tel"
-                                class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700 sm:w-1/2">
-                            @error('telefon') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                                class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800 sm:w-1/2">
+                            @error('telefon') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                         </div>
                         @if ($eckdaten['paarkurs'] ?? false)
                             <div class="sm:col-span-2" role="radiogroup" aria-labelledby="tanzrolle-titel">
                                 <p id="tanzrolle-titel" class="text-sm text-neutral-600">Im Paarkurs tanze ich als</p>
                                 <div class="mt-1 flex gap-3">
                                     @foreach (['frau' => 'Frau', 'mann' => 'Mann'] as $wert => $label)
-                                        <label class="flex min-h-12 flex-1 cursor-pointer items-center gap-3 rounded-md px-4 ring-1 ring-inset ring-neutral-300 has-[:checked]:bg-red-50 has-[:checked]:ring-red-700 sm:flex-none">
-                                            <input type="radio" wire:model="tanzrolle" value="{{ $wert }}" class="h-5 w-5 border-neutral-400 text-red-700 focus:ring-red-700">
+                                        <label class="flex min-h-12 flex-1 cursor-pointer items-center gap-3 rounded-md px-4 ring-1 ring-inset ring-neutral-300 has-[:checked]:bg-red-50 has-[:checked]:ring-red-800 sm:flex-none">
+                                            <input type="radio" wire:model="tanzrolle" value="{{ $wert }}" class="h-5 w-5 border-neutral-400 text-red-800 focus:ring-red-800">
                                             <span class="font-semibold text-neutral-900">{{ $label }}</span>
                                         </label>
                                     @endforeach
                                 </div>
-                                @error('tanzrolle') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                                @error('tanzrolle') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                             </div>
                         @endif
                     </div>
@@ -240,12 +240,12 @@
                     </p>
 
                     <label class="mt-4 flex items-start gap-3">
-                        <input type="checkbox" wire:model="agb" class="mt-1 h-5 w-5 rounded border-neutral-400 text-red-700 focus:ring-red-700">
+                        <input type="checkbox" wire:model="agb" class="mt-1 h-5 w-5 rounded border-neutral-400 text-red-800 focus:ring-red-800">
                         <span class="font-semibold text-neutral-900">
-                            Ich habe die <a href="{{ route('frontend.page', 'agb') }}" target="_blank" class="text-red-700 underline">AGB</a> gelesen und akzeptiere sie.
+                            Ich habe die <a href="{{ route('frontend.page', 'agb') }}" target="_blank" class="text-red-800 underline">AGB</a> gelesen und akzeptiere sie.
                         </span>
                     </label>
-                    @error('agb') <p class="ml-8 mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                    @error('agb') <p class="ml-8 mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
 
                     {{-- wire:ignore.self: bleibt aufgeklappt, wenn Livewire den Schritt neu zeichnet --}}
                     <details class="ml-8 mt-2" wire:ignore.self>
@@ -259,14 +259,14 @@
                     @if ($eckdaten['start_in_widerrufsfrist'] ?? false)
                         {{-- Rechtstext: vor Livegang prüfen lassen (docs/abomodell/LIVEGANG.md) --}}
                         <label class="mt-3 flex items-start gap-3">
-                            <input type="checkbox" wire:model="sofortbeginn" class="mt-1 h-5 w-5 rounded border-neutral-400 text-red-700 focus:ring-red-700">
+                            <input type="checkbox" wire:model="sofortbeginn" class="mt-1 h-5 w-5 rounded border-neutral-400 text-red-800 focus:ring-red-800">
                             <span class="text-sm text-neutral-900">
                                 Meine Club-Mitgliedschaft beginnt innerhalb der 14-tägigen Widerrufsfrist. Ich verlange ausdrücklich, dass ihr
                                 schon vor Ablauf dieser Frist mit der Leistung beginnt. Mir ist bekannt, dass ich bei einem Widerruf die bis dahin
                                 erbrachten Leistungen anteilig bezahlen muss.
                             </span>
                         </label>
-                        @error('sofortbeginn') <p class="ml-8 mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        @error('sofortbeginn') <p class="ml-8 mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                     @endif
 
                     <p class="mt-3 text-xs text-neutral-600">
@@ -278,17 +278,19 @@
         @endif
     </div>
 
+    <div class="mx-auto mt-6 max-w-4xl px-5 sm:px-6"><x-formularschutz :fangfeld="false" /></div>
+
     {{-- ===== Feste Leiste unten ===== --}}
     <div class="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur">
         <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4 sm:px-6">
                 <div class="min-w-0">
-                    <p class="whitespace-nowrap text-2xl font-bold text-neutral-900">{{ $this->preis }} € <span class="text-base font-normal text-neutral-600">/ Monat</span></p>
+                    <p class="whitespace-nowrap font-bold text-neutral-900 {{ $schritt === 'C' ? 'text-xl sm:text-2xl' : 'text-2xl' }}">{{ $this->preis }} € <span class="text-base font-normal text-neutral-600">/ Monat</span></p>
                     <p class="text-xs text-neutral-600 sm:text-sm">{{ $this->tarifText }}</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
                     <button type="{{ $schritt === 'C' ? 'submit' : 'button' }}" @if ($schritt === 'C') form="zahlung" @else wire:click="weiter" @endif
                         wire:loading.attr="disabled"
-                        class="min-h-12 rounded-lg bg-red-700 px-4 text-base font-semibold text-white shadow-sm hover:bg-red-600 disabled:opacity-60 sm:text-lg">
+                        class="min-h-12 rounded-lg bg-red-800 px-4 text-base font-semibold leading-tight {{ $schritt === 'C' ? 'max-w-[10.5rem] py-2 sm:max-w-none' : '' }} text-white shadow-sm hover:bg-red-700 disabled:opacity-60 sm:text-lg">
                         <span wire:loading.remove>
                             @switch($schritt)
                                 @case('A') Weiter zur Kurswahl → @break

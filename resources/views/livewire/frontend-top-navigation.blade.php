@@ -10,7 +10,7 @@
                 </a>
             </div>
 
-            <div class="items-center hidden md:flex md:space-x-6 lg:space-x-8">
+            <div class="items-center hidden lg:flex lg:space-x-5 xl:space-x-8">
                 @foreach ($navigation as $item)
                     @if (isset($item['link']) && $item['link'])
                         <a href="{{ $item['link'] }}"
@@ -59,12 +59,16 @@
                         </div>
                     @endif
                 @endforeach
+                <a href="{{ route('frontend.course.category', 'probestunde') }}"
+                    class="inline-flex min-h-12 items-center whitespace-nowrap rounded-lg bg-white px-5 text-lg font-bold text-red-800 shadow-lg ring-2 ring-inset ring-red-800 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    Probestunde
+                </a>
             </div>
 
-            <div class="sm:hidden items-center flex">
-                <div class="ml-4 md:hidden" x-data="{ mobileMenuOpen: false }">
+            <div class="lg:hidden items-center flex">
+                <div class="ml-4 lg:hidden" x-data="{ mobileMenuOpen: false }">
                     <button
-                        class="relative z-50 flex items-center justify-center p-3 transition duration-300 ease-in-out rounded-full shadow-sm cursor-pointer group bg-slate-100/80 shadow-sky-100/50 ring-1 ring-slate-900/5 hover:bg-slate-200/60 focus:outline-none md:hidden"
+                        class="relative z-50 flex items-center justify-center w-11 h-11 transition duration-300 ease-in-out rounded-full shadow-sm cursor-pointer group bg-slate-100/80 shadow-sky-100/50 ring-1 ring-slate-900/5 hover:bg-slate-200/60 focus:outline-none lg:hidden"
                         aria-label="Toggle Navigation" @click="mobileMenuOpen=!mobileMenuOpen">
                         <span class="relative h-3.5 w-4 transform transition duration-500 ease-in-out">
                             <span
@@ -83,7 +87,7 @@
                     </button>
 
 
-                    <div class="md:hidden">
+                    <div class="lg:hidden">
                         <!-- Background dark overlay when mobile menu is open -->
                         <div x-show="mobileMenuOpen" x-transition:enter="duration-200 ease-out"
                             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
@@ -101,6 +105,10 @@
                             <div>
                                 <!-- Mobile menu links -->
                                 <div class="flex flex-col space-y-4">
+                                    <a href="{{ route('frontend.course.category', 'probestunde') }}"
+                                        class="flex min-h-12 items-center justify-center rounded-lg bg-red-800 px-5 text-lg font-semibold text-white shadow-sm hover:bg-red-700">
+                                        Probestunde
+                                    </a>
                                     @foreach ($navigation as $item)
                                         @if (isset($item['link']) && $item['link'])
                                             <a href="{{ $item['link'] }}"

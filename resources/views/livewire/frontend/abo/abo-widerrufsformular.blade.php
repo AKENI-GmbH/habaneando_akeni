@@ -13,7 +13,7 @@
             </div>
         @else
             <p class="text-neutral-700">Hier kannst du einen online geschlossenen Vertrag innerhalb der Widerrufsfrist widerrufen. Einen Grund musst du nicht nennen.
-                Möchtest du deine Club-Mitgliedschaft später beenden, nutze bitte <a href="{{ route('frontend.abo.kuendigen') }}" class="text-red-600 underline">Verträge hier kündigen</a>.</p>
+                Möchtest du deine Club-Mitgliedschaft später beenden, nutze bitte <a href="{{ route('frontend.abo.kuendigen') }}" class="text-red-800 underline">Verträge hier kündigen</a>.</p>
             <p class="mt-3 text-neutral-700">Alle Einzelheiten stehen in der <a href="{{ route('frontend.abo.widerrufsbelehrung') }}" class="text-red-800 underline">Widerrufsbelehrung</a>.
                 Du kannst auch per Post oder E-Mail widerrufen: {{ config('abo.anbieter.name') }}, {{ config('abo.anbieter.anschrift') }}, {{ config('abo.anbieter.email') }}.</p>
 
@@ -25,23 +25,23 @@
                 <div>
                     <label for="w-name" class="block text-sm text-neutral-600">Vor- und Nachname</label>
                     <input id="w-name" type="text" wire:model="name" autocomplete="name"
-                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-600">
-                    @error('name') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800">
+                    @error('name') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="w-email" class="block text-sm text-neutral-600">E-Mail-Adresse (dorthin geht die Bestätigung)</label>
                     <input id="w-email" type="email" wire:model="email" autocomplete="email"
-                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-600">
-                    @error('email') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800">
+                    @error('email') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="w-vertrag" class="block text-sm text-neutral-600">Welchen Vertrag widerrufst du? (z. B. Club-Mitgliedschaft M-00012)</label>
                     <input id="w-vertrag" type="text" wire:model="vertrag"
-                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-600">
-                    @error('vertrag') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800">
+                    @error('vertrag') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                 </div>
                 <button type="submit" wire:loading.attr="disabled"
-                    class="min-h-12 w-full rounded-lg bg-red-600 px-6 text-lg font-semibold text-white hover:bg-red-500 disabled:opacity-60 sm:w-auto">
+                    class="min-h-12 w-full rounded-lg bg-red-800 px-6 text-lg font-semibold text-white hover:bg-red-700 disabled:opacity-60 sm:w-auto">
                     Widerruf bestätigen
                 </button>
             </form>

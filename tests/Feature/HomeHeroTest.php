@@ -25,25 +25,26 @@ class HomeHeroTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_hero_without_photo_shows_texts_cards_and_fallback_image(): void
+    public function test_hero_without_photo_shows_texts_course_tiles_and_fallback_image(): void
     {
         $html = $this->get('/')->assertOk()->getContent();
 
         $this->assertNull(HomeFrontPage::findHeroImage());
         $this->assertMatchesRegularExpression('/Salsa &amp; Bachata lernen(<br[^>]*>)?\s*in Speyer/', $html);
-        $this->assertStringContainsString('Karibisches Lebensgefühl – mitten in der Woche!', $html);
-        $this->assertStringContainsString('Jetzt mit Tanzen starten!', $html);
-        $this->assertStringContainsString('Als Paar oder alleine – ganz ohne Vorkenntnisse.', $html);
-        $this->assertMatchesRegularExpression('/href="\/tanzen\/probestunde"[^>]*>\s*Probestunde buchen →\s*</', $html);
-        $this->assertStringContainsString('Anfänger-Kurse', $html);
-        foreach (['salsa' => 'Salsa Cubana', 'bachata' => 'Bachata', 'lady-style' => 'Lady Styling', 'rueda-de-casino' => 'Rueda de Casino', 'solo-tanz' => 'Flamenco'] as $slug => $stil) {
-            $this->assertMatchesRegularExpression('/href="\/tanzen\/' . $slug . '"[^>]*>' . $stil . '<\/a>/', $html);
+        $this->assertStringContainsString('Mit oder ohne Tanzpartner – ganz ohne Vorkenntnisse.', $html);
+        $this->assertMatchesRegularExpression('/href="\/tanzen\/probestunde"[^>]*>\s*Jetzt Probestunde buchen <span aria-hidden="true">→<\/span>/', $html);
+        $this->assertStringContainsString('Unsere Tanzkurse', $html);
+        $this->assertStringContainsString('Unsere Anfängerkurse', $html);
+        $this->assertStringContainsString('Erlebe Kuba Hautnah', $html);
+        foreach (['salsa' => 'Salsa Cubana', 'bachata' => 'Bachata', 'lady-style' => 'Lady Style', 'rueda-de-casino' => 'Rueda de Casino', 'solo-tanz' => 'Flamenco'] as $slug => $stil) {
+            $this->assertMatchesRegularExpression('/href="[^"]*\/tanzen\/' . $slug . '"[^>]*>\s*<img[^>]*>\s*<span[^>]*>' . $stil . '<\/span>/', $html);
         }
         // Button „Anmeldung“ ist vorübergehend ausgeblendet (Wunsch Katy, 05.12.2026)
         $this->assertDoesNotMatchRegularExpression('/href="\/mitgliedschaft"[^>]*>\s*Anmeldung →/', $html);
-        $this->assertStringContainsString('href="/workshop"', $html);
-        $this->assertStringContainsString('href="/events"', $html);
-        $this->assertStringContainsString('href="https://salsatanzreise.de/"', $html);
+        // Workshops, Events und Tanzreisen sind seit 12/2026 über das Menü erreichbar statt über Karten im Hero
+        $this->assertStringContainsString('href="' . url('/workshop') . '"', $html);
+        $this->assertStringContainsString('href="' . url('/events') . '"', $html);
+        $this->assertStringContainsString('href="https://salsatanzreise.de"', $html);
         $this->assertStringContainsString('images/header.png', $html);
         $this->assertStringNotContainsString('hero.webp', $html);
         $this->assertStringContainsString('id="next-section"', $html, 'Inhalte unter dem Hero bleiben erhalten');

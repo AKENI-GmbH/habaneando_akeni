@@ -15,7 +15,7 @@
         @else
             <p class="text-neutral-700">
                 Hier kannst du deine Club-Mitgliedschaft bei Habaneando kündigen. Ohne Wunschdatum gilt die Kündigung zum nächstmöglichen Zeitpunkt.
-                Hast du ein Kundenkonto? Dann kannst du auch direkt in deinem <a href="{{ route('frontend.konto', ['tab' => 'mitgliedschaft']) }}" class="text-red-700 underline">Konto</a>
+                Hast du ein Kundenkonto? Dann kannst du auch direkt in deinem <a href="{{ route('frontend.konto', ['tab' => 'mitgliedschaft']) }}" class="text-red-800 underline">Konto</a>
                 kündigen und siehst dort sofort dein Enddatum.
             </p>
 
@@ -27,27 +27,27 @@
                 <div>
                     <label for="k-name" class="block text-sm text-neutral-600">Vor- und Nachname</label>
                     <input id="k-name" type="text" wire:model="name" autocomplete="name"
-                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700">
-                    @error('name') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800">
+                    @error('name') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="k-email" class="block text-sm text-neutral-600">E-Mail-Adresse (wie bei der Anmeldung)</label>
                     <input id="k-email" type="email" wire:model="email" autocomplete="email"
-                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700">
-                    @error('email') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800">
+                    @error('email') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="k-nummer" class="block text-sm text-neutral-600">Mitgliedsnummer <span class="text-neutral-400">(optional, z. B. M-00012)</span></label>
                     <input id="k-nummer" type="text" wire:model="nummer"
-                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700 sm:w-1/2">
-                    @error('nummer') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800 sm:w-1/2">
+                    @error('nummer') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                 </div>
                 <fieldset>
                     <legend class="text-sm text-neutral-600">Art der Kündigung</legend>
                     <div class="mt-2 space-y-2">
-                        <label class="flex items-start gap-3"><input type="radio" wire:model.live="art" value="ordentlich" class="mt-0.5 h-5 w-5 border-neutral-400 text-red-700 focus:ring-red-700">
+                        <label class="flex items-start gap-3"><input type="radio" wire:model.live="art" value="ordentlich" class="mt-0.5 h-5 w-5 border-neutral-400 text-red-800 focus:ring-red-800">
                             <span class="text-neutral-900">Ordentlich <span class="text-sm text-neutral-500">(während der Mindestlaufzeit zu deren Ende)</span></span></label>
-                        <label class="flex items-start gap-3"><input type="radio" wire:model.live="art" value="ausserordentlich" class="mt-0.5 h-5 w-5 border-neutral-400 text-red-700 focus:ring-red-700">
+                        <label class="flex items-start gap-3"><input type="radio" wire:model.live="art" value="ausserordentlich" class="mt-0.5 h-5 w-5 border-neutral-400 text-red-800 focus:ring-red-800">
                             <span class="text-neutral-900">Außerordentlich <span class="text-sm text-neutral-500">(aus wichtigem Grund, z. B. längere Krankheit)</span></span></label>
                     </div>
                 </fieldset>
@@ -55,25 +55,25 @@
                     <div>
                         <label for="k-grund" class="block text-sm text-neutral-600">Grund</label>
                         <textarea id="k-grund" wire:model="grund" rows="3"
-                            class="mt-1 block w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700"></textarea>
+                            class="mt-1 block w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800"></textarea>
                         <p class="mt-1 text-xs text-neutral-500">Nachweise wie ein Attest schickst du uns bitte nur auf Nachfrage. Eine Diagnose brauchen wir nicht.</p>
-                        @error('grund') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        @error('grund') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                     </div>
                 @endif
                 <div>
                     <label for="k-datum" class="block text-sm text-neutral-600">Kündigen zum <span class="text-neutral-400">(optional, sonst nächstmöglich)</span></label>
                     <input id="k-datum" type="date" wire:model="wunschdatum" min="{{ now()->toDateString() }}"
-                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700 sm:w-1/2">
-                    @error('wunschdatum') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        class="mt-1 block min-h-12 w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800 sm:w-1/2">
+                    @error('wunschdatum') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="k-nachricht" class="block text-sm text-neutral-600">Nachricht <span class="text-neutral-400">(optional)</span></label>
                     <textarea id="k-nachricht" wire:model="nachricht" rows="3"
-                        class="mt-1 block w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-700"></textarea>
-                    @error('nachricht') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        class="mt-1 block w-full rounded-md border-0 ring-1 ring-inset ring-neutral-300 focus:ring-2 focus:ring-red-800"></textarea>
+                    @error('nachricht') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
                 </div>
                 <button type="submit" wire:loading.attr="disabled"
-                    class="min-h-12 w-full rounded-lg bg-red-700 px-6 text-lg font-semibold text-white hover:bg-red-600 disabled:opacity-60 sm:w-auto">
+                    class="min-h-12 w-full rounded-lg bg-red-800 px-6 text-lg font-semibold text-white hover:bg-red-700 disabled:opacity-60 sm:w-auto">
                     Jetzt kündigen
                 </button>
             </form>

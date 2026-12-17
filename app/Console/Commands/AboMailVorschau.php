@@ -21,6 +21,9 @@ use App\Mail\Abo\SchuleOhneKurs;
 use App\Mail\Abo\SchuleWochenuebersicht;
 use App\Mail\Abo\WiderrufKunde;
 use App\Mail\Abo\WiderrufSchule;
+use App\Mail\KontaktNachrichtSchule;
+use App\Mail\ProbestundeAnfrageKunde;
+use App\Mail\ProbestundeAnfrageSchule;
 use App\Models\Course;
 use App\Models\Location;
 use App\Models\Membership;
@@ -122,6 +125,8 @@ class AboMailVorschau extends Command
         $hoch = $this->beispiel(Membership::ACTIVE, ['umfang' => 'alle', 'preis_cent' => 13900]);
         $upgrade = new MembershipUpgrade(['von_umfang' => '2h', 'nach_umfang' => 'alle', 'von_preis_cent' => 9900, 'nach_preis_cent' => 13900, 'gilt_ab' => $hoch->next_billing_at]);
 
+        $probestunde = ['name' => $anfrage['name'], 'telefon' => '0176 12345678', 'email' => $anfrage['email'], 'tanzstil' => 'Salsa Cubana', 'personen' => 'zu zweit', 'termin' => 'Di oder Do ab 19 Uhr', 'nachricht' => 'Wir haben noch nie getanzt.'];
+
         return [
             ['Anmeldung eingegangen (Bestätigung dauert)', 'Kunde', new AboAnmeldungEingegangen($this->beispiel(Membership::PENDING))],
             ['Bestätigung Karte, Start später, neues Konto + Passwort festlegen', 'Kunde', new AboBestaetigung($zukunft, url('/reset-password/beispiel-token?konto=12345'))],
@@ -151,6 +156,9 @@ class AboMailVorschau extends Command
             ['7 Tage nach Kursende: Mitglieder ohne Kurs', 'Schule', new SchuleOhneKurs([['m' => $laufend, 'letzter' => $beendet]])],
             ['Upgrade im Konto', 'Kunde', new AboUpgradeBestaetigung($hoch, $upgrade)],
             ['Upgrade im Konto', 'Schule', new AboSchuleUpgrade($hoch, $upgrade)],
+            ['Website: flexible Probestunde angefragt', 'Kunde', new ProbestundeAnfrageKunde($probestunde)],
+            ['Website: flexible Probestunde angefragt', 'Schule', new ProbestundeAnfrageSchule($probestunde)],
+            ['Website: Nachricht über das Kontaktformular', 'Schule', new KontaktNachrichtSchule(['name' => $anfrage['name'], 'email' => $anfrage['email'], 'subject' => 'Frage zu Salsa A1', 'message' => "Hallo,\nist im nächsten Kurs noch Platz?"])],
         ];
     }
 

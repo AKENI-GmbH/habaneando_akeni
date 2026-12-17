@@ -25,25 +25,27 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center">
                     <input id="remember-me" name="remember-me" type="checkbox" wire:model="merken"
-                        class="h-4 w-4 rounded border-neutral-300 text-red-600 focus:ring-red-600">
+                        class="h-4 w-4 rounded border-neutral-300 text-red-800 focus:ring-red-800">
                     <label for="remember-me" class="ml-3 block text-sm leading-6 text-neutral-700">Angemeldet bleiben</label>
                 </div>
 
                 <div class="text-sm leading-6 ml-2">
-                    <a href="{{route('password.request')}}" class="font-medium text-black hover:text-red-500">Passwort vergessen?</a>
+                    <a href="{{route('password.request')}}" class="font-medium text-black hover:text-red-700">Passwort vergessen?</a>
                 </div>
             </div>
 
+            <x-formularschutz :fangfeld="false" />
+
             <div>
                 <button type="submit"
-                    class="flex w-full justify-center rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Einloggen</button>
+                    class="flex min-h-11 w-full items-center justify-center rounded-md bg-red-800 px-3 py-1.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800">Einloggen</button>
             </div>
         </form>
 
         <p class="mt-10 text-center text-sm text-neutral-500">
             Noch kein Konto?
             <a href="{{ route('frontend.register') }}"
-                class="font-semibold leading-6 text-red-600 hover:text-red-500">Konto erstellen</a>
+                class="font-semibold leading-6 text-red-800 hover:text-red-700">Konto erstellen</a>
         </p>
     </div>
 </div>

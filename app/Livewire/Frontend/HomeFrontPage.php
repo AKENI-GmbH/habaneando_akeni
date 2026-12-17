@@ -4,12 +4,14 @@ namespace App\Livewire\Frontend;
 
 use App\Models\Blog;
 use App\Models\CourseCategory;
+use App\Support\Tanzstilbild;
 use Livewire\Component;
 
 class HomeFrontPage extends Component
 {
  public $posts;
- public $categories;
+ /** Kacheln „Unsere Tanzkurse“ (config/habaneando.php): name, link, bild */
+ public array $tanzkurse = [];
 
  /**
   * Hero-Foto: wird automatisch angezeigt, sobald public/images/hero.webp existiert.
@@ -20,7 +22,12 @@ class HomeFrontPage extends Component
 
  public function mount()
  {
-  $this->categories = CourseCategory::all()->where('featured', true);
+  $vorhanden = CourseCategory::where('status', true)->pluck('slug');
+  $this->tanzkurse = collect(config('habaneando.tanzkurse'))->map(fn (array $t) => [
+   'name' => $t['name'],
+   'link' => route('frontend.course.category', $vorhanden->contains($t['kategorie']) ? $t['kategorie'] : ($t['ersatz'] ?? $t['kategorie'])),
+   'bild' => Tanzstilbild::url($t['kategorie']),
+  ])->all();
   $this->posts = Blog::all();
   $this->heroImage = self::findHeroImage();
  }

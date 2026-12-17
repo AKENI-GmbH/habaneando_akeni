@@ -77,7 +77,7 @@
             </div>
         </div>
         @if (!$sent)
-            <form wire:submit="save" class="px-6 pb-24 pt-20 sm:pb-32 lg:px-8 lg:py-48">
+            <form wire:submit="save" class="relative px-6 pb-24 pt-20 sm:pb-32 lg:px-8 lg:py-48">
                 <div class="mx-auto max-w-xl lg:mr-0 lg:max-w-lg">
                     <div class="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
 
@@ -86,11 +86,11 @@
                                 class="block text-sm font-semibold leading-6 text-neutral-900">Name</label>
                             <div class="mt-2.5">
                                 <input type="text" wire:model.defer="name" autocomplete="name"
-                                    class="block w-full rounded-md border-0 px-3.5 py-2 text-neutral-900 shadow-sm ring-1 ring-inset ring-neutral-300 placeholder:text-neutral-400 focus:ring-2 focus:ring-inset focus:ring-red-600 sm:text-sm sm:leading-6">
+                                    class="block w-full rounded-md border-0 min-h-11 px-3.5 py-2 text-neutral-900 shadow-sm ring-1 ring-inset ring-neutral-300 placeholder:text-neutral-400 focus:ring-2 focus:ring-inset focus:ring-red-800 ">
                             </div>
                             <div>
                                 @error('name')
-                                    <span class="error">{{ $message }}</span>
+                                    <span class="mt-1 block text-sm text-red-800">{{ $message }}</span>
                                 @enderror
                             </div>
                         </div>
@@ -100,11 +100,11 @@
                                 class="block text-sm font-semibold leading-6 text-neutral-900">Email</label>
                             <div class="mt-2.5">
                                 <input type="email" wire:model.defer="email" autocomplete="email"
-                                    class="block w-full rounded-md border-0 px-3.5 py-2 text-neutral-900 shadow-sm ring-1 ring-inset ring-neutral-300 placeholder:text-neutral-400 focus:ring-2 focus:ring-inset focus:ring-red-600 sm:text-sm sm:leading-6">
+                                    class="block w-full rounded-md border-0 min-h-11 px-3.5 py-2 text-neutral-900 shadow-sm ring-1 ring-inset ring-neutral-300 placeholder:text-neutral-400 focus:ring-2 focus:ring-inset focus:ring-red-800 ">
                             </div>
                             <div>
                                 @error('email')
-                                    <span class="error">{{ $message }}</span>
+                                    <span class="mt-1 block text-sm text-red-800">{{ $message }}</span>
                                 @enderror
                             </div>
                         </div>
@@ -113,11 +113,11 @@
                                 class="block text-sm font-semibold leading-6 text-neutral-900">Betreff</label>
                             <div class="mt-2.5">
                                 <input type="text" wire:model.defer="subject" autocomplete="tel"
-                                    class="block w-full rounded-md border-0 px-3.5 py-2 text-neutral-900 shadow-sm ring-1 ring-inset ring-neutral-300 placeholder:text-neutral-400 focus:ring-2 focus:ring-inset focus:ring-red-600 sm:text-sm sm:leading-6">
+                                    class="block w-full rounded-md border-0 min-h-11 px-3.5 py-2 text-neutral-900 shadow-sm ring-1 ring-inset ring-neutral-300 placeholder:text-neutral-400 focus:ring-2 focus:ring-inset focus:ring-red-800 ">
                             </div>
                             <div>
                                 @error('subject')
-                                    <span class="error">{{ $message }}</span>
+                                    <span class="mt-1 block text-sm text-red-800">{{ $message }}</span>
                                 @enderror
                             </div>
                         </div>
@@ -126,25 +126,28 @@
                                 class="block text-sm font-semibold leading-6 text-neutral-900">Nachricht</label>
                             <div class="mt-2.5">
                                 <textarea wire:model.defer="message" rows="4"
-                                    class="block w-full rounded-md border-0 px-3.5 py-2 text-neutral-900 shadow-sm ring-1 ring-inset ring-neutral-300 placeholder:text-neutral-400 focus:ring-2 focus:ring-inset focus:ring-red-600 sm:text-sm sm:leading-6"></textarea>
+                                    class="block w-full rounded-md border-0 min-h-11 px-3.5 py-2 text-neutral-900 shadow-sm ring-1 ring-inset ring-neutral-300 placeholder:text-neutral-400 focus:ring-2 focus:ring-inset focus:ring-red-800 "></textarea>
                             </div>
                             @error('message')
-                                <span class="error">{{ $message }}</span>
+                                <span class="mt-1 block text-sm text-red-800">{{ $message }}</span>
                             @enderror
                         </div>
                     </div>
-                    <div class="mt-8 flex justify-end">
+                    @error('formular')
+                        <p class="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-100" role="alert">{{ $message }}</p>
+                    @enderror
+                    <div class="mt-6"><x-formularschutz /></div>
+                    <div class="mt-6 flex justify-end">
                         <button type="submit"
-                            class="rounded-md  bg-red-600 px-3.5 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Send
-                            message</button>
+                            class="rounded-md  bg-red-800 min-h-11 px-5 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800">Nachricht senden</button>
                     </div>
                 </div>
             </form>
         @else
             <div class="px-6 pb-24 pt-20 sm:pb-32 lg:px-8 lg:py-48 text-center">
-                <p class="text-4xl font-medium">Vielen Dank für Ihre Nachricht!</p>
-                <p class="mt-2 text-lg font-light">Wir werden uns so schnell wie möglich bei Ihnen melden.</p>
-                <p class="mt-4 text-base font-light">Ihr Habaneando Team</p>
+                <p class="text-4xl font-medium">Vielen Dank für deine Nachricht!</p>
+                <p class="mt-2 text-lg font-light">Wir werden uns so schnell wie möglich bei dir melden.</p>
+                <p class="mt-4 text-base font-light">Dein Habaneando-Team</p>
             </div>
         @endif
     </div>

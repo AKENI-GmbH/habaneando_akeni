@@ -1,12 +1,14 @@
 @props(['title', 'header', 'description' => null])
 
 @php
+    // Kategorie ohne Kopfbereich im Admin (z. B. frisch angelegt): neutrales Titelbild statt Fehlerseite
+    $header ??= new \App\Models\Header(['mediaType' => 'image', 'cover' => null, 'overlay' => true, 'overlayColor' => '#000000', 'overlayOpacity' => 40, 'caption' => true, 'textColor' => '#ffffff']);
     $darkenedColor = darkenColor($header->overlayColor, 50);
 @endphp
 
 <div class="relative overflow-hidden px-6 h-40 sm:h-130 lg:px-8">
     @if ($header->mediaType == 'image')
-        <img src="{{ env('DO_CDN') . '/' . $header->cover }} " alt=""
+        <img src="{{ $header->cover ? env('DO_CDN') . '/' . $header->cover : asset('images/default.jpg') }}" alt=""
             class="absolute inset-0 -z-10 h-full w-full object-cover">
     @else
         {{-- Das Video kommt von YouTube und lädt erst nach der Marketing-Zustimmung (Cookiebot).
@@ -65,9 +67,10 @@
     @endif
 
     @if ($header->caption)
-        <div class="absolute inset-0 flex items-center justify-center z-30">
+        {{-- Handy: Titel unten, damit er nicht mit Logo und Menü zusammenstößt --}}
+        <div class="absolute inset-0 flex items-end justify-center px-4 pb-4 sm:items-center sm:pb-0 z-30">
             <div class="text-center max-w-screen-md">
-                <h2 class="text-4xl font-medium tracking-tight sm:text-6xl" style="color: {{ $header->textColor }}">
+                <h2 class="text-3xl font-medium tracking-tight sm:text-6xl" style="color: {{ $header->textColor }}">
                     {{ $title }}</h2>
                 @if ($description)
                     <p class="mt-6 text-lg leading-8 text-black bg-white/80 w-fit mx-auto px-5">{{ $description }}</p>

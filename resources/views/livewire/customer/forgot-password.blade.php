@@ -12,7 +12,7 @@
         @endif
 
         @if (session('error'))
-            <div class="mb-5 bg-red-300 text-red-800 p-2  alert alert-danger">
+            <div class="mb-5 bg-red-100 text-red-800 p-2  alert alert-danger">
                 {{ session('error') }}
             </div>
         @endif
@@ -24,8 +24,10 @@
                     placeholder="Gib deine E-Mail-Adresse ein" />
             </x-input.group>
 
+            <x-formularschutz :fangfeld="false" />
+
             <button type="submit"
-                class="flex w-full justify-center rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Link
+                class="flex min-h-11 w-full items-center justify-center rounded-md bg-red-800 px-3 py-1.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800">Link
                 zum Zurücksetzen des Passworts senden</button>
         </form>
     </div>

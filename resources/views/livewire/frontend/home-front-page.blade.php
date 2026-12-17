@@ -10,7 +10,7 @@
 
         @if ($heroImage)
             {{-- Foto randlos oben; läuft nach unten in den dunkelroten Verlauf über --}}
-            <div class="absolute inset-x-0 top-0 -z-10 h-[65vh] lg:h-full">
+            <div class="absolute inset-x-0 top-0 -z-10 h-[50vh] lg:h-full">
                 <img src="{{ $heroImage['src'] }}" srcset="{{ $heroImage['srcset'] }}" sizes="100vw"
                     width="{{ $heroImage['width'] }}" height="{{ $heroImage['height'] }}"
                     alt="Tanzpaar beim Salsatanzen in der Tanzschule Habaneando in Speyer"
@@ -22,88 +22,61 @@
             </div>
         @endif
 
-        <div class="mx-auto flex max-w-screen-xl flex-col items-center px-5 pb-24 text-center sm:px-6 lg:px-8
-            {{ $heroImage ? 'pt-[52vh] lg:min-h-[85vh] lg:justify-end lg:pt-48' : 'pt-24 lg:pt-28' }}">
+        {{-- Höhe: Handy und Tablet mindestens 65 %, Desktop 70 % des Bildschirms (Wunsch Jenny, 17.12.2026) --}}
+        <div class="mx-auto flex min-h-[65svh] max-w-screen-xl flex-col items-center px-5 pb-8 text-center sm:px-6 lg:px-8 lg:pb-10
+            {{ $heroImage ? 'justify-end pt-[30vh] lg:min-h-[70svh] lg:items-start lg:pt-48 lg:text-left' : 'justify-center pt-8 lg:grid lg:min-h-[70svh] lg:grid-cols-2 lg:gap-8 lg:pt-28 lg:text-left' }}">
 
             @unless ($heroImage)
                 {{-- Übergangsbild, bis das neue Hero-Foto da ist --}}
                 <img src="{{ asset('images/header.png') }}" width="1170" height="944"
                     alt="Tanzpaar beim Salsatanzen – Tanzschule Habaneando Speyer"
                     fetchpriority="high"
-                    class="mb-6 h-auto max-h-[25vh] w-auto max-w-full object-contain lg:max-h-[28vh]">
+                    class="mb-4 h-auto max-h-[27svh] w-auto max-w-[68%] object-contain lg:order-2 lg:mb-0 lg:max-h-[50vh] lg:max-w-full lg:justify-self-end">
             @endunless
 
-            <h1 class="text-[1.75rem] font-bold leading-tight text-white drop-shadow min-[400px]:text-3xl sm:text-5xl lg:text-6xl">
-                Salsa &amp; Bachata lernen<br class="sm:hidden"> in Speyer
-            </h1>
-            <p class="mt-4 max-w-2xl text-xl leading-snug tracking-wide text-white/95 drop-shadow sm:text-2xl">
-                Karibisches Lebensgefühl – mitten in der Woche!
-            </p>
-
-            {{-- Karten nach Katys Entwurf: zentriert, Titel mit Trennlinie, dunkelrote Akzente --}}
-            <div class="mt-8 grid w-full max-w-md grid-cols-1 gap-4 lg:mt-12 lg:max-w-6xl lg:grid-cols-3 lg:gap-6">
-
-                <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
-                    <h2 class="text-2xl font-bold">Jetzt mit Tanzen starten!</h2>
-                    <div class="my-3 border-t border-neutral-200"></div>
-                    <p class="mb-4 text-lg text-neutral-800">Als Paar oder alleine – ganz ohne Vorkenntnisse.</p>
-                    <a href="/tanzen/probestunde"
-                        class="mt-auto flex min-h-12 w-full items-center justify-center rounded-lg bg-red-800 px-6 py-3 text-xl font-semibold text-white shadow-sm transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800 ">
-                        Probestunde buchen →
-                    </a>
-                </div>
-
-                <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
-                    <h2 class="text-2xl font-bold">Anfänger-Kurse</h2>
-                    <div class="my-3 border-t border-neutral-200"></div>
-                    {{-- Jeder Stil verlinkt auf seine Kursseite und bricht nur als Ganzes um.
-                         Flamenco hat (noch) keine eigene Seite und führt auf Solo Tanz (Wunsch Jenny, 05.12.2026). --}}
-                    <p class="text-lg text-neutral-800 lg:my-auto">
-                        @foreach ([
-                            'Salsa Cubana' => '/tanzen/salsa',
-                            'Bachata' => '/tanzen/bachata',
-                            'Lady Styling' => '/tanzen/lady-style',
-                            'Rueda de Casino' => '/tanzen/rueda-de-casino',
-                            'Flamenco' => '/tanzen/solo-tanz',
-                        ] as $stil => $link)
-                            <span class="whitespace-nowrap"><a href="{{ $link }}" class="text-red-800 hover:text-red-600">{{ $stil }}</a>@unless ($loop->last) ·@endunless</span>
-                        @endforeach
-                    </p>
-                    {{-- Button „Anmeldung“ vorübergehend ausgeblendet (Wunsch Katy, 05.12.2026).
-                         Wieder einblenden: Blade-Kommentar um den Link entfernen – erst nach Freigabe durch Jenny.
-                    <a href="/mitgliedschaft"
-                        class="mx-auto mt-4 inline-flex min-h-12 items-center rounded-lg bg-white px-6 py-2 text-xl font-semibold text-red-800 shadow-sm ring-1 ring-inset ring-red-800 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800 lg:mt-auto">
-                        Anmeldung →
-                    </a>
-                    --}}
-                </div>
-
-                <div class="flex flex-col rounded-lg bg-white px-5 py-5 text-center text-neutral-900 shadow-md">
-                    <h2 class="text-2xl font-bold">Events</h2>
-                    <div class="my-3 border-t border-neutral-200"></div>
-                    {{-- Handy/Tablet: nebeneinander mit Punkten. Desktop (ab lg = 1024 px): untereinander --}}
-                    <p class="flex flex-wrap items-center justify-center text-xl font-medium text-red-800 lg:my-auto lg:flex-col">
-                        <a class="inline-flex min-h-12 items-center hover:text-red-600 lg:min-h-10" href="/workshop">Workshops</a>
-                        <span class="px-2 lg:hidden" aria-hidden="true">·</span>
-                        <a class="inline-flex min-h-12 items-center hover:text-red-600 lg:min-h-10" href="/events">Partys</a>
-                        <span class="px-2 lg:hidden" aria-hidden="true">·</span>
-                        <a class="inline-flex min-h-12 items-center hover:text-red-600 lg:min-h-10" href="https://salsatanzreise.de/">Tanzreisen</a>
-                    </p>
-                </div>
+            <div class="w-full max-w-xl">
+                <h1 class="text-[1.75rem] font-bold leading-tight text-white drop-shadow min-[400px]:text-3xl sm:text-5xl xl:text-6xl">
+                    Salsa &amp; Bachata lernen<br class="sm:hidden"> in Speyer
+                </h1>
+                <p class="mt-2 text-lg leading-snug text-white/95 drop-shadow sm:mt-4 sm:text-2xl">
+                    Mit oder ohne Tanzpartner – ganz ohne Vorkenntnisse.
+                </p>
+                <a href="/tanzen/probestunde"
+                    class="mt-4 inline-flex min-h-12 sm:mt-8 sm:min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-red-800 px-6 py-3 text-xl font-semibold text-white shadow-lg ring-1 ring-white/40 transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto sm:px-10 sm:text-2xl">
+                    Jetzt Probestunde buchen <span aria-hidden="true">→</span>
+                </a>
             </div>
-        </div>
-
-        <div class="absolute inset-x-0 bottom-6 mx-auto max-w-2xl text-center">
-            <a href="#next-section" class="inline-flex h-12 w-12 items-center justify-center rounded-full text-white transition hover:bg-white/10" aria-label="Zum nächsten Abschnitt scrollen">
-                <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25 12 15.75 4.5 8.25" />
-                </svg>
-            </a>
         </div>
     </div>
 
+    <div id="next-section" class="bg-white px-5 py-6 sm:px-6 lg:px-8 lg:py-12">
+        <div class="mx-auto max-w-screen-xl">
+            <h2 class="text-center text-3xl font-bold tracking-tight text-neutral-900">Unsere Tanzkurse</h2>
+            <div class="mx-auto mt-3 h-1 w-24 rounded-full bg-red-800" aria-hidden="true"></div>
 
-    <div id="next-section" class="bg-zinc-100 px-6 py-24 sm:py-32 lg:px-8">
+            {{-- Handy: Liste mit kleinem Bild und Pfeil. Ab 768 px: Kacheln nebeneinander. Inhalte: config/habaneando.php --}}
+            <ul role="list" class="mt-5 space-y-3 md:mt-8 md:grid md:grid-cols-5 md:gap-4 md:space-y-0 lg:gap-6">
+                @foreach ($tanzkurse as $kurs)
+                    <li>
+                        <a href="{{ $kurs['link'] }}"
+                            class="group flex items-center gap-4 overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200 transition hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800 md:block md:ring-0">
+                            <img src="{{ $kurs['bild'] }}" alt="" loading="lazy"
+                                class="h-20 w-28 shrink-0 bg-neutral-100 object-cover md:h-36 md:w-full lg:h-52">
+                            <span class="flex-1 text-lg font-semibold text-neutral-900 md:flex md:min-h-14 md:items-center md:justify-center md:bg-red-800 md:px-2 md:text-center md:text-base md:leading-tight md:text-white md:transition md:group-hover:bg-red-700 lg:text-lg">{{ $kurs['name'] }}</span>
+                            <span class="pr-4 text-2xl text-red-800 md:hidden" aria-hidden="true">›</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+
+            <p class="mt-8 text-center">
+                <a href="{{ route('frontend.course.info') }}" class="inline-flex min-h-11 items-center font-semibold text-red-800 underline underline-offset-4 hover:text-red-700">Unsere Anfängerkurse&nbsp;→</a>
+            </p>
+        </div>
+    </div>
+
+    {{-- Bleibt aus SEO- und GEO-Gründen auf der Startseite. Texte nicht kürzen oder entfernen. --}}
+    <div class="bg-zinc-100 px-6 py-24 sm:py-32 lg:px-8">
         <div class="mx-auto max-w-2xl text-center">
             <p class="text-2xl font-regular leading-7 uppercase">Erlebe Kuba Hautnah</p>
             <h2 class="mt-4 text-3xl font-normal uppercase tracking-tight sm:text-4xl sm:leading-tight">Salsa &amp;
@@ -113,51 +86,12 @@
             <p class="mt-4 text-lg leading-8 text-neutral-600">Entdecke mehr Selbstvertrauen, ein neues Körpergefühl
                 und pure Lebensfreude.</p>
 
-            <div class="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-x-6">
+            <div class="mt-10">
                 <a href="/tanzen/probestunde"
-                    class="rounded-md bg-red-600 px-6 py-3 text-base font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-red-500 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Jetzt
-                    Schnupperstunde sichern <span aria-hidden="true">→</span>
-                </a>
-                <a href="{{ route('frontend.course.info') }}"
-                    class="rounded-md bg-white px-6 py-3 text-base font-semibold text-red-600 shadow-sm ring-1 ring-inset ring-red-600 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Kursübersicht
+                    class="inline-flex min-h-12 items-center rounded-md bg-red-800 px-6 py-3 text-base font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800">Jetzt Probestunde buchen&nbsp;<span aria-hidden="true">→</span>
                 </a>
             </div>
             <p class="mt-4 text-sm text-neutral-600">Einfach ausprobieren – den Rest macht die Musik.</p>
-        </div>
-    </div>
-
-
-    <div class="bg-white py-12 sm:py-12">
-        <div class="mx-auto max-w-7xl px-6 lg:px-8">
-            <div class="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-x-8 gap-y-20 lg:mx-0 lg:max-w-none lg:grid-cols-3">
-
-
-                @foreach ($categories->sortBy('id') as $category)
-                    <article class="flex flex-col items-start justify-between">
-                        <div class="relative w-full">
-                            <a href="{{route('frontend.course.category', $category->slug)}}">
-                                <img src="{{ $category->header_image }}" alt=""
-                                    class="aspect-[16/9] w-full rounded-2xl bg-neutral-100 object-cover sm:aspect-[2/1] lg:aspect-[3/2]">
-                                <div class="absolute inset-0 rounded-2xl ring-1 ring-inset ring-neutral-900/10"></div>
-                            </a>
-                        </div>
-                        <div class="max-w-xl">
-
-                            <div class="group relative">
-                                <h3
-                                    class="mt-3 text-lg font-semibold leading-6 text-neutral-900 group-hover:text-neutral-600">
-                                    <a href="{{route('frontend.course.category', $category->slug)}}">
-                                        <span class="absolute inset-0"></span>
-                                        {{ $category->name }}
-                                    </a>
-                                </h3>
-                                <p class="mt-5 line-clamp-3 text-sm leading-6 text-neutral-600">{{ $category->short_text }}
-                                </p>
-                            </div>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
         </div>
     </div>
 

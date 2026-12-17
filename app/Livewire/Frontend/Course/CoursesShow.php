@@ -66,6 +66,11 @@ class CoursesShow extends Component
             return;
         }
 
+        if ($fehler = $this->formularFehler('kursbuchung', 20)) {
+            $this->addError('quantityMen', $fehler);
+            return;
+        }
+
         try {
             $checkoutUrl = $this->createCheckoutSession();
             return redirect()->away($checkoutUrl);

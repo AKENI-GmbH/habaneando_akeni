@@ -45,6 +45,17 @@ return [
     ],
 
     /*
+    | Google reCAPTCHA v3 für Formulare. Ohne Keys ist die Prüfung aus. Lädt im Browser erst nach der Marketing-Zustimmung
+    | (Cookiebot); ohne Zustimmung schützen Fangfeld und Begrenzung der Versuche (App\Traits\Formularschutz).
+    | schwelle: 0.0 = sicher ein Bot, 1.0 = sicher ein Mensch. Anfragen darunter werden abgelehnt.
+    */
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY'),
+        'secret' => env('RECAPTCHA_SECRET_KEY'),
+        'schwelle' => (float) env('RECAPTCHA_SCHWELLE', 0.3),
+    ],
+
+    /*
     | Tracking (Google Tag Manager / Google Ads)
     | gtm_id:      GTM-Container; leer setzen (GTM_ID=) schaltet GTM ab.
     | legacy_gtag: Altes, direkt eingebautes gtag (AW-18587260157) inkl. der

@@ -12,6 +12,7 @@ use App\Services\Abo\AboTermine;
 use App\Services\Abo\Mitgliedschaften;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
+use App\Traits\Formularschutz;
 use Livewire\Component;
 
 /**
@@ -25,6 +26,8 @@ use Livewire\Component;
  */
 class AboAnmeldung extends Component
 {
+    use Formularschutz;
+
     public const SCHRITTE = ['A' => 'Tarif', 'B' => 'Kurse', 'C' => 'Zahlung', 'D' => 'Bestätigung'];
 
     private const ENTWURF = 'abo.entwurf';
@@ -384,6 +387,11 @@ class AboAnmeldung extends Component
 
         if (!$this->pruefeKurse()) {
             $this->schritt = 'B';
+            return;
+        }
+
+        if ($fehler = $this->formularFehler('abo-anmeldung')) {
+            $this->addError('zahlung', $fehler);
             return;
         }
 

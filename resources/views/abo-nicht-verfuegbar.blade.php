@@ -9,7 +9,7 @@
         <div class="mx-auto max-w-3xl px-5 pt-8 sm:px-6">
             <p class="text-lg text-neutral-800">Die Online-Anmeldung zur Club-Mitgliedschaft ist gerade nicht verfügbar.
                 Bitte versuche es später noch einmal oder schreib uns an
-                <a href="mailto:info@habaneando.com" class="text-red-700 underline">info@habaneando.com</a>.</p>
+                <a href="mailto:info@habaneando.com" class="text-red-800 underline">info@habaneando.com</a>.</p>
         </div>
     </div>
 </x-layouts.app>

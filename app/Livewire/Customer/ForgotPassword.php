@@ -3,10 +3,13 @@
 namespace App\Livewire\Customer;
 
 use Illuminate\Support\Facades\Password;
+use App\Traits\Formularschutz;
 use Livewire\Component;
 
 class ForgotPassword extends Component
 {
+    use Formularschutz;
+
     public string $email;
 
     public function sendResetLink()
@@ -14,6 +17,11 @@ class ForgotPassword extends Component
         $this->validate([
             'email' => 'required|email',
         ], ['email.*' => 'Bitte gib eine gültige E-Mail-Adresse ein.']);
+
+        if ($fehler = $this->formularFehler('passwort-vergessen')) {
+            $this->addError('email', $fehler);
+            return;
+        }
 
         $status = Password::broker('customers')->sendResetLink(['email' => $this->email]);
 

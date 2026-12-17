@@ -1,5 +1,5 @@
 <div>
-    <div class="relative overflow-hidden px-6 h-40 sm:h-120 lg:px-8 bg-red-700">
+    <div class="relative overflow-hidden px-6 h-40 sm:h-120 lg:px-8 bg-red-800">
 
         <div class="absolute inset-0 flex items-center justify-center z-30">
             <div class="text-center max-w-screen-md">

@@ -11,6 +11,8 @@ use App\Models\Customer;
 
 trait HasLogin
 {
+    use Formularschutz;
+
     public $customer;
 
     public $login = [
@@ -24,6 +26,12 @@ trait HasLogin
             'login.email' => 'required|email',
             'login.password' => 'required',
         ]);
+
+        if ($fehler = $this->formularFehler('login', 20)) {
+            session()->flash('error', $fehler);
+
+            return response('');
+        }
 
         $customer = Customer::where('email', $this->login['email'])->first();
 
