@@ -66,6 +66,13 @@ class Footer extends Component
                 ],
             ]
         ];
+        // Widerrufsbelehrung neben AGB/Datenschutz, Widerrufsbutton (§ 356a BGB) unter dem Impressum.
+        // In der Testphase ausgeblendet, weil die Seiten dann ein Passwort haben.
+        if (config('abo.enabled') && !config('abo.testphase')) {
+            array_splice($navifation[2]['menu'], 2, 0, [['label' => 'Widerrufsbelehrung', 'link' => route('frontend.abo.widerrufsbelehrung')]]);
+            $navifation[2]['menu'][] = ['label' => 'Vertrag widerrufen', 'link' => route('frontend.abo.widerruf'), 'button' => true];
+        }
+
         return view('components.footer', [
             'navigation' =>  $navifation,
         ]);

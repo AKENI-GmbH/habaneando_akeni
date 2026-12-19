@@ -1,5 +1,5 @@
 <div>
-    <div class="relative overflow-hidden px-6 h-40 sm:h-120 lg:px-8 bg-red-700">
+    <div class="relative overflow-hidden px-6 h-40 sm:h-120 lg:px-8 bg-red-800">
 
         <div class="absolute inset-0 flex items-center justify-center z-30">
             <div class="text-center max-w-screen-md">
@@ -25,8 +25,8 @@
         @include('partials.tracking.datalayer-event', ['payload' => $trackingEvent])
     @endif
 
-    {{-- ALT: direkte gtag-Conversion; entfällt mit TRACKING_LEGACY_GTAG=false --}}
-    @if (!empty($adsConversion) && config('services.tracking.legacy_gtag'))
+    {{-- ALT: direkte gtag-Conversion; entfällt mit TRACKING_LEGACY_GTAG=false oder TRACKING_CMP_VIA_GTM=true --}}
+    @if (!empty($adsConversion) && config('services.tracking.legacy_gtag') && !(config('services.tracking.cmp_via_gtm') && config('services.tracking.gtm_id')))
         <!-- Google Ads: Conversion Schnupperstunde (lädt erst nach Einwilligung in Marketing-Cookies) -->
         <script type="text/plain" data-cookieconsent="marketing">
             gtag('event', 'conversion', {

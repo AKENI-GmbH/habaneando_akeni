@@ -123,7 +123,7 @@
                                     @if (!$course->subcategory->is_club)
                                         @if ($errors->any())
                                             <div class="p-3">
-                                                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
+                                                <div class="bg-red-100 border border-red-800 text-red-800 px-4 py-3 rounded relative"
                                                     role="alert">
                                                     <strong class="font-bold">Achtung!</strong>
                                                     <ul>
@@ -132,7 +132,7 @@
                                                         @endforeach
                                                     </ul>
                                                     <span class="absolute top-0 bottom-0 right-0 px-4 py-3">
-                                                        <svg class="fill-current h-6 w-6 text-red-500" role="button"
+                                                        <svg class="fill-current h-6 w-6 text-red-800" role="button"
                                                             xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                                                             <title>Schließen</title>
                                                             <path
@@ -150,20 +150,21 @@
                                                         class="block text-sm font-medium text-neutral-700">Männer</label>
                                                     <input wire:model.lazy="quantityMen" type="number" id="quantityMen"
                                                         min="0"
-                                                        class="mt-1 flex-1 w-full border-neutral-300 rounded-md shadow-sm">
+                                                        class="mt-1 min-h-11 flex-1 w-full border-neutral-300 rounded-md shadow-sm">
                                                 </div>
                                                 <div>
                                                     <label for="quantityWomen"
                                                         class="block text-sm font-medium text-neutral-700">Frauen</label>
                                                     <input wire:model.lazy="quantityWomen" type="number" id="quantityWomen"
                                                         min="0"
-                                                        class="mt-1 flex-1 w-full border-neutral-300 rounded-md shadow-sm">
+                                                        class="mt-1 min-h-11 flex-1 w-full border-neutral-300 rounded-md shadow-sm">
                                                 </div>
                                             </div>
 
-                                            <form wire:submit.prevent="createSession">
+                                            <form wire:submit.prevent="createSession" class="space-y-3">
+                                                <x-formularschutz :fangfeld="false" />
                                                 <button @if (!Auth::guard('customer')->check()) disabled @endif
-                                                    class="disabled:bg-neutral-300 bg-red-500 w-full text-white py-2 px-4 rounded hover:bg-red-600"
+                                                    class="disabled:bg-neutral-300 bg-red-800 min-h-11 w-full text-white py-2 px-4 rounded hover:bg-red-700"
                                                     type="submit" id="checkout-button">Zur Kasse gehen</button>
                                             </form>
                                         </div>
@@ -176,7 +177,7 @@
                             @else
                                 <div class="p-5">
                                     <h2 class="text-base mb-0 pb-0">Einloggen</h2>
-                                    <x-auth.login title="Melden Sie sich an, um diesen Kurs zu buchen" />
+                                    <x-auth.login title="Melde dich an, um diesen Kurs zu buchen" />
                                 </div>
                             @endauth
                         @endif

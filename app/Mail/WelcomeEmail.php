@@ -31,7 +31,7 @@ class WelcomeEmail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Willkommen bei Habaneando Salsa Tanzschule', // Updated subject
+            subject: 'Willkommen bei der Salsa Tanzschule Habaneando',
         );
     }
 

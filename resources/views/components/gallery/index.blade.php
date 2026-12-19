@@ -1,3 +1,7 @@
+@once
+    <link rel="stylesheet" href="{{ asset('vendor/splide/splide.min.css') }}">
+    <script src="{{ asset('vendor/splide/splide.min.js') }}"></script>
+@endonce
 <div x-data="{
     init() {
         new Splide(this.$refs.splide, {

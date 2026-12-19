@@ -44,7 +44,8 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/forgot-password', ForgotPassword::class)->middleware('guest')->name('password.request');
+// guest:customer = nur eingeloggte Kunden umleiten. „guest“ allein prüft den Admin-Login und schickte Admins zur Startseite.
+Route::get('/forgot-password', ForgotPassword::class)->middleware('guest:customer')->name('password.request');
 
 Route::get('/', HomeFrontPage::class)->name('frontend.home');
 Route::get('/team', TeamPage::class)->name('frontend.team');
@@ -57,7 +58,8 @@ Route::get('/gutsheine/{slug}', CouponSingle::class)->name('frontend.coupon.show
 Route::get('/privatunterricht', PrivateLessonPage::class)->name('frontend.private.lessons');
 Route::get('salsa-tanzschule/{slug}', DefaultPage::class)->name('frontend.page');
 
-Route::get('/reset-password/{token}', ResetPassword::class)->middleware('guest')->name('password.reset');
+// Immer erreichbar: Der Link aus der Mail muss auch gehen, wenn im Browser noch jemand eingeloggt ist.
+Route::get('/reset-password/{token}', ResetPassword::class)->name('password.reset');
 
 Route::get('/coupon/preview', [CouponController::class, 'preview'])->name('coupon.preview');
 
@@ -67,6 +69,32 @@ Route::get('/kurse/{course}', CoursesShow::class)->name('frontend.course.show');
 Route::permanentRedirect('/tanzen/schnupperstunde', '/tanzen/probestunde');
 Route::get('/tanzen/{courseCategory}', CategoryShow::class)->name('frontend.course.category');
 Route::get('/mitgliedschaft', MembershipCreate::class)->name('frontend.memebrship.create');
+
+// Abomodell: Anmelde-Flow, nur mit ABO_FLOW_ENABLED=true erreichbar (config/abo.php, docs/01-abo.md)
+// abo.testphase: Passwort + noindex, solange ABO_TESTPHASE=true · abo.bereit: freundliche Meldung, wenn Abo-Stripe-Keys fehlen
+if (config('abo.enabled')) {
+    Route::middleware('abo.testphase')->group(function () {
+        Route::middleware('abo.bereit')->group(function () {
+            Route::get('/anmeldung-neu', \App\Livewire\Frontend\Abo\AboAnmeldung::class)->name('frontend.abo.anmeldung');
+            Route::get('/anmeldung-neu/danke', \App\Livewire\Frontend\Abo\AboDanke::class)->name('frontend.abo.danke');
+            // Login aus der Anmeldestrecke: danach zurück zur Strecke (Auswahl bleibt in der Sitzung erhalten)
+            Route::get('/anmeldung-neu/login', function () {
+                session()->put('url.intended', route('frontend.abo.anmeldung'));
+                return redirect()->route('frontend.login');
+            })->name('frontend.abo.login');
+        });
+        // Kündigungsseite ohne Login (§ 312k BGB „Verträge hier kündigen“) – braucht kein Stripe
+        Route::get('/vertraege-kuendigen', \App\Livewire\Frontend\Abo\AboKuendigungsformular::class)->name('frontend.abo.kuendigen');
+        // Widerrufsbutton (§ 356a BGB „Vertrag widerrufen“)
+        Route::get('/vertrag-widerrufen', \App\Livewire\Frontend\Abo\AboWiderrufsformular::class)->name('frontend.abo.widerruf');
+        Route::get('/widerrufsbelehrung', \App\Livewire\Frontend\Abo\Widerrufsbelehrung::class)->name('frontend.abo.widerrufsbelehrung');
+    });
+}
+
+// Stripe-Webhook (Abomodell). Ohne CSRF (siehe VerifyCsrfToken), Signatur wird im Controller geprüft.
+Route::post('/stripe/webhook', \App\Http\Controllers\StripeWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('stripe.webhook');
 
 Route::get('/workshop', WorkshopList::class)->name('frontend.workshops.list');
 Route::get('/crashkurse', CrashCourseList::class)->name('frontend.crashcourse.list');

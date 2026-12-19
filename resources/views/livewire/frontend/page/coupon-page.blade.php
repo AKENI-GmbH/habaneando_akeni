@@ -18,7 +18,7 @@
 
                     <div class="flex flex-wrap items-center gap-y-1 overflow-hidden text-sm leading-6 text-neutral-300">
                         <div class="absolute top-0 right-5">
-                            <div class="bg-red-600 text-white py-2 px-3 rounded-b-lg inline-block">
+                            <div class="bg-red-800 text-white py-2 px-3 rounded-b-lg inline-block">
                                 <span class="text-lg font-bold">{{ number_format($coupon->amount, 0, ',', '.') }}</span>
                                 <span class="text-sm">€</span>
                             </div>

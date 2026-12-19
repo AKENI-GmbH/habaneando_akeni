@@ -7,10 +7,13 @@ use App\Models\Customer;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use App\Traits\Formularschutz;
 use Livewire\Component;
 
 class CustomerRegister extends Component
 {
+    use Formularschutz;
+
     public $user = [];
 
     public function mount()
@@ -69,6 +72,11 @@ class CustomerRegister extends Component
             'user.year.required' => 'Das Jahr ist erforderlich.',
             'user.termsAccepted.accepted' => 'Sie müssen den Allgemeinen Geschäftsbedingungen (AGB) und den Datenschutzbestimmungen zustimmen.',
         ]);
+
+        if ($fehler = $this->formularFehler('registrierung')) {
+            $this->addError('formular', $fehler);
+            return;
+        }
 
         $birthday = $this->user['year'] . '-' . $this->user['month'] . '-' . $this->user['day'];
 

@@ -81,7 +81,7 @@
 
                                     @if ($errors->any())
                                         <div class="p-3">
-                                            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
+                                            <div class="bg-red-100 border border-red-800 text-red-800 px-4 py-3 rounded relative"
                                                 role="alert">
                                                 <strong class="font-bold">Achtung!</strong>
                                                 <ul>
@@ -90,7 +90,7 @@
                                                     @endforeach
                                                 </ul>
                                                 <span class="absolute top-0 bottom-0 right-0 px-4 py-3">
-                                                    <svg class="fill-current h-6 w-6 text-red-500" role="button"
+                                                    <svg class="fill-current h-6 w-6 text-red-800" role="button"
                                                         xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                                                         <title>Schließen</title>
                                                         <path
@@ -136,13 +136,13 @@
 
                                     <form wire:submit.prevent="createSession" class="mt-4">
                                         <button @if (!Auth::guard('customer')->check()) disabled @endif
-                                            class="disabled:bg-neutral-300 bg-red-500 w-full text-white py-2 px-4 rounded hover:bg-red-600"
+                                            class="disabled:bg-neutral-300 bg-red-800 w-full text-white py-2 px-4 rounded hover:bg-red-700"
                                             type="submit" id="checkout-button">Zur Kasse gehen</button>
                                     </form>
                                 </div>
                             </div>
                         @else
-                            <x-auth.login title="Melden Sie sich an, um diesen Event zu buchen" />
+                            <x-auth.login title="Melde dich an, um dieses Event zu buchen" />
                         @endauth
                     @endif
                 </div>
