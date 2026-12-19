@@ -67,12 +67,12 @@ class AboAnmeldungTest extends TestCase
         Livewire::test(AboAnmeldung::class)->assertStatus(404);
     }
 
-    public function test_all_nine_prices_match_katys_draft(): void
+    public function test_all_nine_prices_match_prices_of_19_12_2026(): void
     {
         $erwartet = [
-            3 => ['1h' => 99, '2h' => 129, 'alle' => 159],
-            12 => ['1h' => 79, '2h' => 99, 'alle' => 139],
-            24 => ['1h' => 59, '2h' => 79, 'alle' => 129],
+            3 => ['1h' => 129, '2h' => 149, 'alle' => 199],
+            12 => ['1h' => 99, '2h' => 119, 'alle' => 169],
+            24 => ['1h' => 79, '2h' => 99, 'alle' => 149],
         ];
 
         $c = Livewire::test(AboAnmeldung::class);
@@ -85,18 +85,18 @@ class AboAnmeldungTest extends TestCase
         }
     }
 
-    public function test_default_selection_is_12_months_2_hours_99_euro(): void
+    public function test_default_selection_is_24_months_2_hours_99_euro(): void
     {
         Livewire::test(AboAnmeldung::class)
-            ->assertSet('laufzeit', 12)->assertSet('umfang', '2h')
-            ->assertSee('99 €')->assertSee('12 Monate · 2 Std. pro Woche')
+            ->assertSet('laufzeit', 24)->assertSet('umfang', '2h')
+            ->assertSee('99 €')->assertSee('24 Monate · 2 Std. pro Woche')
             ->assertSee('Weiter zur Kurswahl');
     }
 
     public function test_unknown_tariff_is_ignored(): void
     {
         Livewire::test(AboAnmeldung::class)
-            ->call('waehleTarif', 6, '2h')->assertSet('laufzeit', 12)
+            ->call('waehleTarif', 6, '2h')->assertSet('laufzeit', 24)
             ->call('waehleTarif', 12, 'xyz')->assertSet('umfang', '2h');
     }
 
@@ -247,7 +247,7 @@ class AboAnmeldungTest extends TestCase
         $c = Livewire::withQueryParams(['session_id' => 'cs_test_feature'])->test(AboDanke::class)
             ->assertSee('"event":"kurs_anmeldung"', false)
             ->assertSee('"value":99', false)
-            ->assertSee('"tarif_laufzeit":"12 Monate"', false);
+            ->assertSee('"tarif_laufzeit":"24 Monate"', false);
 
         $payload = json_encode($c->get('trackingEvent'));
         $this->assertStringNotContainsString('Maria', $payload);

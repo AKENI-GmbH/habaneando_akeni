@@ -25,7 +25,6 @@ class CategoryShow extends Component
             return view('livewire.frontend.course.probestunde', [
                 'stile' => $probestunden->stile(),
                 'preis' => $probestunden->preis(),
-                'minuten' => $probestunden->minuten(),
                 'titelbild' => Tanzstilbild::url($this->category->slug),
             ]);
         }

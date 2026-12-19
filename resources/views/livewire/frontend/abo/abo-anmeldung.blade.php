@@ -77,7 +77,7 @@
                             {{ $laufzeit === $monate ? 'border-red-200 bg-red-50' : 'border-neutral-200 bg-white' }}">
                             <span class="font-semibold text-neutral-900">
                                 {{ $laufzeitLabel }}
-                                @if ($monate === 12)
+                                @if ($monate === (int) config('abo.vorauswahl.laufzeit'))
                                     <span class="mt-0.5 block w-fit rounded-full bg-red-800 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">Preisempfehlung</span>
                                 @endif
                             </span>

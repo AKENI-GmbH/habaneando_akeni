@@ -1,6 +1,6 @@
 @section('title', '– Probestunde buchen')
 
-{{-- Reihenfolge und Beschriftung der Tanzstile: config/habaneando.php · Termine, Preise und Bilder: Admin --}}
+{{-- Reihenfolge und Beschriftung der Tanzstile: config/habaneando.php · Termine, Preise und Bilder: Admin · Dauer im Hero: fester Text (Jenny 19.12.2026) --}}
 <div x-data="{
     offen: window.location.hash === '#flexibler-termin',
     anfragen(stil = null) {
@@ -16,7 +16,7 @@
             <h1 class="text-4xl font-bold text-white drop-shadow sm:text-5xl lg:text-6xl">Probestunde buchen</h1>
             <p class="mt-4 max-w-xl text-lg leading-snug text-white sm:text-xl">Lerne unsere Tanzschule, unsere Tanzlehrer und die ersten Basics deines Lieblingstanzes kennen.</p>
             <dl class="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-lg font-semibold text-white">
-                <div><dt class="sr-only">Dauer</dt><dd>{{ $minuten }} Minuten</dd></div>
+                <div><dt class="sr-only">Dauer</dt><dd>45 Minuten</dd></div>
                 @if ($preis)
                     <div class="border-l border-white/50 pl-8"><dt class="sr-only">Preis</dt><dd>{{ $preis }} pro Person</dd></div>
                 @endif

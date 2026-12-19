@@ -77,13 +77,15 @@ return [
 
     // Preise pro Monat in Euro: [Laufzeit][Umfang]
     'preise' => [
-        3 => ['1h' => 99, '2h' => 129, 'alle' => 159],
-        12 => ['1h' => 79, '2h' => 99, 'alle' => 139],
-        24 => ['1h' => 59, '2h' => 79, 'alle' => 129],
+        3 => ['1h' => 129, '2h' => 149, 'alle' => 199],
+        12 => ['1h' => 99, '2h' => 119, 'alle' => 169],
+        24 => ['1h' => 79, '2h' => 99, 'alle' => 149],
     ],
 
-    // Vorauswahl beim Öffnen (wie im Entwurf: 12 Monate, 2 Std.)
-    'vorauswahl' => ['laufzeit' => 12, 'umfang' => '2h'],
+    // Preise geändert am 19.12.2026 (Jenny). Danach `php artisan abo:stripe-sync` ausführen.
+
+    // Preisempfehlung (Markierung in Schritt A) und Vorauswahl beim Öffnen: 24 Monate, 2 Std. (Jenny 19.12.2026)
+    'vorauswahl' => ['laufzeit' => 24, 'umfang' => '2h'],
 
     // Alle gewählten Kurse müssen innerhalb so vieler Wochen starten (Jenny 15.12.2026). Der volle Beitrag läuft ab dem
     // ersten Kurs, sonst zahlt man lange für einen Kurs, der noch nicht begonnen hat.

@@ -8,7 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-/** Daten für die Probestunden-Seite: je Tanzstil der nächste buchbare Termin, weitere Termine, Preis und Dauer. */
+/** Daten für die Probestunden-Seite: je Tanzstil der nächste buchbare Termin, weitere Termine und Preis. */
 class Probestunden
 {
     private Collection $termine;
@@ -58,14 +58,6 @@ class Probestunden
         $p = $preise->first();
 
         return ($preise->count() > 1 ? 'ab ' : '') . number_format($p, fmod($p, 1.0) === 0.0 ? 0 : 2, ',', '.') . ' €';
-    }
-
-    public function minuten(): int
-    {
-        $k = $this->termine->first();
-        $minuten = $k ? Carbon::parse($k->getRawOriginal('schedule_time_from'))->diffInMinutes(Carbon::parse($k->getRawOriginal('schedule_time_to'))) : 0;
-
-        return $minuten ?: 60;
     }
 
     private function liste(Collection $kurse): array
